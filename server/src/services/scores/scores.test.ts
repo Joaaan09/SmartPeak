@@ -342,13 +342,70 @@ test('energyLevel: falta readiness o strain -> null', () => {
 // stress
 // ===========================================================================
 
-test('stress: confidence siempre proxy', () => {
+test('stress: solo FC (sin HRV) -> confidence proxy', () => {
   const today: DayInput = {
     date: '2026-06-30',
     metrics: { heartRate: { min: 50, avg: 70 } },
   };
   const res = computeStress(today, emptyBaselines(), 80)!;
   assert.equal(res.confidence, 'proxy');
+});
+
+test('stress: HRV baja vs baseline sube el estrés; HRV alta lo baja', () => {
+  const baselines: Baselines = {
+    ...emptyBaselines(),
+    hrv: { mean: 60, sd: 8, n: 14 },
+  };
+  // Ceteris paribus: mismo día salvo la HRV, y sin FC para AISLAR su efecto.
+  const alta: DayInput = { date: '2026-06-30', metrics: { hrv: { value: 76 } } }; // z=+2
+  const baja: DayInput = { date: '2026-06-30', metrics: { hrv: { value: 44 } } }; // z=-2
+
+  const sAlta = computeStress(alta, baselines, null)!;
+  const sBaja = computeStress(baja, baselines, null)!;
+
+  assert.ok('hrv' in sAlta.components, 'la HRV entra como componente del estrés');
+  // z=+2 -> 50 - 50 = 0 (mín estrés); z=-2 -> 50 + 50 = 100 (máx estrés).
+  assert.equal(sAlta.components.hrv, 0, 'HRV muy por encima de tu media -> componente 0');
+  assert.equal(sBaja.components.hrv, 100, 'HRV muy por debajo de tu media -> componente 100');
+  assert.ok(sBaja.score > sAlta.score, 'HRV baja vs tu baseline -> más estrés');
+});
+
+test('stress: con HRV la confianza sube por encima de proxy (cold-start)', () => {
+  const baselines: Baselines = {
+    ...emptyBaselines(),
+    rhr: { mean: 50, sd: 4, n: 20 },
+    hrv: { mean: 60, sd: 8, n: 20 },
+  };
+  const today: DayInput = {
+    date: '2026-06-30',
+    metrics: { heartRate: { min: 50, avg: 70 }, hrv: { value: 60 } },
+  };
+  const res = computeStress(today, baselines, 80)!;
+  assert.ok('hrv' in res.components, 'con HRV hay componente hrv');
+  assert.equal(res.confidence, 'high', 'con HRV la confianza se gradúa (n=20 -> high)');
+});
+
+test('stress: sin HRV hoy cae al fallback por FC (independiente de la baseline HRV)', () => {
+  // Baseline de HRV poblada PERO el día de hoy no trae HRV: no debe activarse el
+  // componente ni cambiar el resultado respecto a no tener baseline de HRV.
+  const conBaselineHrv: Baselines = {
+    ...emptyBaselines(),
+    rhr: { mean: 50, sd: 4, n: 20 },
+    hrv: { mean: 60, sd: 8, n: 20 },
+  };
+  const sinBaselineHrv: Baselines = {
+    ...emptyBaselines(),
+    rhr: { mean: 50, sd: 4, n: 20 },
+  };
+  const today: DayInput = {
+    date: '2026-06-30',
+    metrics: { heartRate: { min: 55, avg: 78 } }, // sin hrv
+  };
+  const a = computeStress(today, conBaselineHrv, 70)!;
+  const b = computeStress(today, sinBaselineHrv, 70)!;
+  assert.ok(!('hrv' in a.components), 'sin dato HRV hoy no entra el componente hrv');
+  assert.equal(a.confidence, 'proxy', 'sin HRV -> confianza proxy');
+  assert.equal(a.score, b.score, 'el score del fallback no depende de la baseline de HRV');
 });
 
 test('stress: peor sueño sube el estrés', () => {
@@ -395,6 +452,42 @@ test('computeDailyScores: integra los 5 scores y degrada con grace', () => {
   assert.ok(scores.stress, 'hay stress');
   assert.equal(scores.readiness!.confidence, 'high', 'n=20 -> high');
   assert.equal(scores.stress!.confidence, 'proxy');
+});
+
+test('computeDailyScores: la HRV del histórico mueve readiness y estrés (selector cableado)', () => {
+  // Histórico de 14 días con HRV ~60 y RHR estable -> baselines.hrv.n = 14. Esto
+  // ejercita el SELECTOR real de index.ts (d.metrics.hrv.value), no una baseline
+  // fabricada a mano.
+  const history: DayInput[] = Array.from({ length: 14 }, (_, i) => ({
+    date: `2026-06-${String(1 + i).padStart(2, '0')}`,
+    metrics: { heartRate: { min: 50 }, hrv: { value: 58 + (i % 5) } }, // media ~60
+  }));
+  const user: UserInput = { age: 30 };
+  const base = {
+    sleep: { total: 8, deep: 1.44, rem: 1.76, awake: 0.2 },
+    heartRate: { min: 50, avg: 70 },
+  };
+
+  const hrvAlta: DayInput = { date: '2026-06-15', metrics: { ...base, hrv: { value: 80 } } };
+  const hrvBaja: DayInput = { date: '2026-06-15', metrics: { ...base, hrv: { value: 40 } } };
+
+  const alta = computeDailyScores(hrvAlta, history, user);
+  const baja = computeDailyScores(hrvBaja, history, user);
+
+  // Readiness: la HRV entra como componente (selector conectado) y sube el score.
+  assert.ok('hrv' in alta.readiness!.components, 'baselines.hrv alimenta el readiness');
+  assert.ok(
+    alta.readiness!.score > baja.readiness!.score,
+    'HRV alta vs baja sube el readiness (ceteris paribus)',
+  );
+
+  // Estrés: mismo baseline, efecto INVERSO -> HRV baja sube el estrés.
+  assert.ok('hrv' in alta.stress!.components, 'baselines.hrv alimenta el estrés');
+  assert.ok(
+    baja.stress!.score > alta.stress!.score,
+    'HRV baja vs alta sube el estrés (signo invertido)',
+  );
+  assert.equal(alta.stress!.confidence, 'high', 'con HRV en el pipeline el estrés gana confianza');
 });
 
 test('computeDailyScores: día vacío -> todos los scores null', () => {

@@ -4,6 +4,10 @@
 
 ---
 
+2026-10-29 (**Arnés Max 5x**) — Arnés del plan Max 5x portado desde TotalGrind (Modo Directo): agentes con `model`/`effort`/`maxTurns` (revisor en Opus con tope, el resto en Sonnet), `scripts/init.sh` corto, skills de diseño podadas (quedan emil-design-eng y review-animations), `estado.md` condensado a ≤60 líneas (el anterior, en `.progreso/archivo/`), y CLAUDE.md con «Modelos y coste» y «Gasto de tokens». Ajustes globales (`opusplan`, línea de estado, aviso de contexto) en `~/.claude`. Verificado: `init.sh` corre y los agentes mantienen su frontmatter; sin probar aún en una sesión real. Además §8 pasa a Modo Directo por defecto (antes: orquestar siempre).
+
+---
+
 2026-06-30 — Decisión de producto/UX: **ubicación de la entrada manual de biometría**. Acordado con el usuario (conversación de diseño) que las vías van por **granularidad**: **teclado por dato → en el detalle de cada métrica** (`/metrica/:key`); **foto/captura (multi-métrica) → flujo central «Importar captura» como acción desde Hoy** (la IA reparte cada valor a su métrica); **Atajo iOS sin UI**; **revisión de baja confianza → aviso en Hoy**. Descartado: UI en Perfil (es configuración) y pestaña propia para capturas (la nav es para destinos, no acciones; el día a día ya es el Atajo). Fijado en `dispositivo.md` (sección «Ubicación en la UI»), `decisiones.md` (entrada nueva) y `estado.md` (corregido el antiguo «UI en Perfil»). Plan de la HRV faseado (T1 teclado → T2 hoja Hoy → T3 foto IA → T4 Atajo) dejado en `estado.md`. **Implementación aplazada por el usuario a mañana** (sin tocar código aún).
 
 ---

@@ -40,7 +40,7 @@ Estas reglas existen para evitar el look genérico de IA. No las rompas sin actu
 - ❌ **Nada de `outline:none`** sin un `:focus-visible` de reemplazo (§11).
 
 ### Vetos sobre las skills de diseño (qué NO adoptar de ellas)
-Las skills instaladas (`emil-design-eng`, `review-animations`, `design-taste-frontend`) son
+Las skills instaladas (`emil-design-eng`, `review-animations`; `design-taste-frontend` se quitó el 29/10/2026) son
 **guía de craft, no autoridad**: ante conflicto **manda este doc**.
 No adoptes de ellas:
 - ❌ Subir los *dials* de variance / "toma un riesgo estético audaz" / asimetría artsy

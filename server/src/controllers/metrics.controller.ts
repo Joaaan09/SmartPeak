@@ -3,6 +3,8 @@ import { DailyMetrics } from '../models/DailyMetrics.js';
 import { User } from '../models/User.js';
 import { computeDailyScores } from '../services/scores/index.js';
 import type { DailyScores, DayInput } from '../services/scores/index.js';
+import { saveManualMetrics } from '../services/manualMetrics.js';
+import { manualMetricsSchema } from '../validation/metrics.schema.js';
 
 // Cuántos días de histórico cargamos para alimentar baselines/carga del motor.
 // La crónica mira hasta 28 días atrás; 60 da margen sin traer toda la colección.
@@ -57,4 +59,14 @@ export async function getLatestMetrics(req: Request, res: Response): Promise<voi
   });
 
   res.status(200).json({ dailyMetrics: today, scores });
+}
+
+// PATCH /api/metrics/manual
+// Entrada MANUAL de biometría por teclado. Valida con Zod (exige al menos una
+// métrica; si no, el errorHandler devuelve 400) y persiste con "manual gana".
+// NO recalcula scores aquí: se calculan al vuelo en GET /latest sobre el histórico.
+export async function patchManualMetrics(req: Request, res: Response): Promise<void> {
+  const input = manualMetricsSchema.parse(req.body);
+  const dailyMetrics = await saveManualMetrics(req.userId!, input);
+  res.status(200).json({ dailyMetrics });
 }

@@ -162,6 +162,8 @@ export interface EnergyLevelResult {
 export type StressState = 'low' | 'moderate' | 'high';
 
 export interface StressComponents {
+  /** HRV en reposo bajo tu baseline (invertido vs readiness). Principal si hay dato. */
+  hrv?: number;
   autonomic?: number;
   sleepDebt?: number;
   rhrElev?: number;
@@ -170,8 +172,14 @@ export interface StressComponents {
 export interface StressResult {
   score: number;
   state: StressState;
-  /** Siempre 'proxy': no medimos estrés directamente, lo inferimos. */
-  confidence: 'proxy';
+  /**
+   * Confianza del estrés. `'proxy'` = inferido SOLO de la FC (sin señal
+   * autonómica directa; la confianza más baja). Cuando hay HRV (medida
+   * autonómica real en reposo) se gradúa como el resto del motor por nº de días
+   * de baseline (cold-start): `'low' | 'medium' | 'high'`. Orden de menor a
+   * mayor confianza: `'proxy' < 'low' < 'medium' < 'high'`.
+   */
+  confidence: Confidence | 'proxy';
   components: StressComponents;
 }
 

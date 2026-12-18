@@ -15,6 +15,8 @@ const sleepSchema = new Schema(
     rem: { type: Number },
     core: { type: Number },
     awake: { type: Number },
+    hrAvg: { type: Number }, // FC media durante el sueño, bpm (opcional, entrada manual)
+    latency: { type: Number }, // latencia de conciliación del sueño, minutos (opcional, entrada manual)
     sleepStart: { type: String }, // marca temporal cruda de HAE (no se reinterpreta)
     sleepEnd: { type: String },
     source: { type: String },
@@ -84,6 +86,7 @@ const activeEnergySchema = new Schema(
 
 // hrv/spo2: métricas manuales (se poblarán en otro paso). Se declaran ya para fijar
 // el shape. weight (más abajo) NO es solo-manual: entra por sync y por entrada manual.
+// hrv.value = HRV media durante el sueño (rMSSD, ms).
 const hrvSchema = new Schema(
   {
     value: { type: Number },
@@ -93,6 +96,15 @@ const hrvSchema = new Schema(
 );
 
 const spo2Schema = new Schema(
+  {
+    value: { type: Number },
+    source: { type: String },
+  },
+  { _id: false },
+);
+
+// temperatura corporal, °C; absoluta o desviación según el anillo.
+const temperatureSchema = new Schema(
   {
     value: { type: Number },
     source: { type: String },
@@ -119,6 +131,7 @@ const metricsSchema = new Schema(
     activeEnergy: { type: activeEnergySchema },
     hrv: { type: hrvSchema },
     spo2: { type: spo2Schema },
+    temperature: { type: temperatureSchema },
     weight: { type: weightSchema },
   },
   { _id: false },
