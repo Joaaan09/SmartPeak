@@ -12,6 +12,9 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(16, 'JWT_ACCESS_SECRET debe tener al menos 16 caracteres'),
   JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET debe tener al menos 16 caracteres'),
   CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
+  // Zona horaria de la app: se usa para derivar "hoy" en la entrada manual cuando
+  // el front no envía `date`. Es un IANA time zone id (p. ej. "Europe/Madrid").
+  APP_TIMEZONE: z.string().min(1).default('Europe/Madrid'),
 });
 
 const parsed = envSchema.safeParse(process.env);

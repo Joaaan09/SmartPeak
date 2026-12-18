@@ -4,6 +4,75 @@
 
 ---
 
+### 2026-07-03 · (Fase B) estrés derivado de HRV: patrón aditivo + fórmula z-score inversa
+
+- **Decisión:** el estrés incorpora la **HRV como componente principal** (peso `0.6`) cuando hay
+  `metrics.hrv.value` + baseline (`baselines.hrv.n >= 1`), con mapeo **inverso** al readiness:
+  `hrvStress = clamp(50 - z*25, 0, 100)` (HRV por debajo de tu baseline → más estrés autonómico en
+  reposo, "foto matutina"). **Sin HRV** se cae al **proxy por FC** intacto (autonómico avg/min + deuda
+  de sueño + RHR elevada); resultado byte-a-byte idéntico al previo. Renormalización de pesos por
+  disponibilidad como el resto del motor; `confidence` graduada (con HRV) o `'proxy'` (solo FC).
+- **Patrón ADITIVO (no de reemplazo):** con HRV NO se eliminan los proxies FC (`autonomic`, `rhrElev`);
+  la HRV se suma como mayor peso y la renormalización baja la influencia relativa del resto. Coherente
+  con cómo readiness añadió HRV (mantuvo `rhr` y sumó `hrv`).
+- **Alternativa descartada (a revisitar):** dropear `autonomic` FC cuando hay HRV, para evitar **doble
+  conteo autonómico** (HRV y FC en reposo están correlacionadas). Más limpio pero rompe el patrón del
+  motor. Aceptable para MVP; revisitar si el estrés sale sesgado.
+- **`confidence` del estrés** ampliada de `'proxy'` a `Confidence | 'proxy'`. **Deuda:** el tipo espejo
+  del front (`StressResult.confidence: 'proxy'`) hay que ampliarlo al conectar la card real (Fase D) →
+  ver `bugs.md`.
+
+---
+
+### 2026-07-03 · (Fase A, tras revisión) el sync escribe el sueño por rutas puntuales + `APP_TIMEZONE`
+
+- **Sueño en el sync por rutas puntuales:** `syncBiometrics.ts` deja de reemplazar `metrics.sleep`
+  entero (`$set['metrics.sleep'] = …`) y escribe subcampo a subcampo (`metrics.sleep.total`, `.deep`,
+  `.rem`, `.core`, `.awake`, `.sleepStart`, `.sleepEnd`, `.source`), solo los definidos. **Motivo:** el
+  reemplazo total **borraba** los campos MANUALES `sleep.hrAvg`/`.latency` en cada re-sync (crítico
+  detectado por el revisor, `bugs.md` 2026-07-03) → rompía "manual gana". Con rutas puntuales el sync
+  nunca toca lo manual. Test de regresión añadido (`syncBiometrics.test.ts`).
+- **`APP_TIMEZONE` (env, default `Europe/Madrid`):** el default de fecha del endpoint manual
+  (`todayLocalDate`) se calcula en esa TZ (`Intl.DateTimeFormat('en-CA', {timeZone})`), no en la TZ del
+  proceso, para no descuadrar con el día del sync. Aun así **el front debe enviar `date` explícito**
+  (el default es solo fallback).
+- **Validación de fecha real** en el endpoint manual: `YYYY-MM-DD` + calendario válido (round-trip) +
+  años 2020–2100, para no envenenar `GET /latest` (ordena por `date:-1`).
+
+---
+
+### 2026-07-03 · Proveedor de IA = OpenAI (visión); captura como excepción a §4; alcance y schema de la ingesta manual
+
+- **Modelo de IA (decisión pendiente cerrada):** el proveedor es **OpenAI con visión**. Modelo por
+  defecto **`gpt-4o-mini`**, **configurable por env** (`OPENAI_MODEL`); clave en `OPENAI_API_KEY`.
+  Motivo: para *leer capturas* (OCR de la app cerrada del anillo) basta el modelo de visión más
+  económico (`dispositivo.md` §5); parametrizado para subir a `gpt-4o` si el mini falla con layouts raros.
+- **Ubicación de la clave:** `OPENAI_API_KEY` vive en **`server/.env`** (la usa SOLO el backend; nunca
+  el cliente → no se filtra en el bundle). El `.env` de la **raíz** es el de **docker-compose/prod**
+  (MONGO_*, VITE_API_URL): ahí se renombró `OPENAI_API` → `OPENAI_API_KEY` para unificar. **Pendiente
+  (despliegue):** cablear `docker-compose` para pasar `OPENAI_API_KEY`/`OPENAI_MODEL` al backend.
+- **Excepción consciente a CLAUDE.md §4:** leer capturas ES una llamada a IA, pero es **ingesta/OCR**
+  (un valor que la app del anillo no exporta), no un cálculo que el código pudiera hacer. Se respeta el
+  espíritu de §4: **JSON estructurado y corto** (valores + confianza por campo; la IA no calcula medias)
+  y **no se persiste la imagen**, solo los valores extraídos.
+- **Alcance (elegido por el usuario: "todo lo del anillo"):** HRV (media durante el sueño, rMSSD ms),
+  SpO₂ (%), temperatura corporal (°C), FC media durante el sueño (bpm) y latencia de conciliación (min).
+  Entran por **teclado** (detalle de métrica) y por **captura + IA** (flujo central en Hoy).
+- **Estructura de datos (decidida):** `metrics.hrv.value`/`metrics.spo2.value` ya existían; **nuevos**:
+  `metrics.temperature { value, source }` (°C) y, **dentro de `sleep`**, `sleep.hrAvg` (bpm) y
+  `sleep.latency` (min). Motivo: FC y latencia son **intrínsecas al sueño** → viven en `sleep`, no como
+  métricas sueltas; además `sleep.hrAvg` es mejor "reposo" que `heartRate.min` (`dispositivo.md` §3),
+  candidato futuro a mejorar Readiness/estrés. Nueva convención **`source: 'ocr'`** para lo extraído por
+  IA (vs `'manual'` tecleado vs string de HAE del sync).
+- **Estrés derivado de HRV:** hoy `stress.ts` usa proxy por FC; cuando haya HRV + baseline, el estrés se
+  derivará de la HRV vs baseline (HRV baja → estrés alto). Se hace en la fase "activar HRV".
+- **Pendiente menor:** formato de la temperatura del KSIX (absoluta °C vs desviación) — se fija al ver una
+  captura real; de momento se guarda el valor tecleado tal cual.
+- **Alternativas descartadas:** otro proveedor (Claude/Gemini) — el usuario ya tiene clave OpenAI y la
+  decisión de proveedor era libre. SDK `openai` vs `fetch` nativo → se decide en la fase de IA.
+
+---
+
 ### 2026-06-30 · Ubicación de la entrada manual de biometría: teclado por dato, foto por día
 
 - **Decisión:** las vías de entrada manual (ver `dispositivo.md` §4) se ubican según la

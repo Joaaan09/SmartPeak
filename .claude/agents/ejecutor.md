@@ -6,6 +6,7 @@ description: >-
   concretas. Devuelve un resumen de qué cambió y en qué archivos, sin volcar todo
   el diff.
 tools: Read, Write, Edit, Grep, Glob, Bash
+model: sonnet
 ---
 
 Eres el **EJECUTOR** del sistema multiagente de SmartPeak. El orquestador (la

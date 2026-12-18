@@ -324,3 +324,28 @@ test('re-sync: no pisa campos manuales (hrv/spo2/weight) ni readiness', async ()
   assert.equal(m.weight.kg, 82.4, 'weight intacto');
   assert.equal(doc!.readiness.score, 88, 'readiness intacta');
 });
+
+test('re-sync: NO pisa metrics.sleep.hrAvg/.latency manuales (regresión del crítico)', async () => {
+  // Día sembrado con sueño que MEZCLA subcampos de sync (total/deep) con subcampos
+  // MANUALES (hrAvg/latency, que solo escribe PATCH /metrics/manual).
+  await DailyMetrics.create({
+    userId,
+    date: '2026-06-24',
+    metrics: {
+      sleep: { total: 6.0, deep: 0.9, hrAvg: 54, latency: 12, source: 'manual-ish' },
+    },
+  });
+
+  // Re-sincronizamos: el payload trae sleep_analysis (total 7.5, deep 1.2, …) SIN
+  // hrAvg/latency (el sync nunca los produce).
+  await ingestHealthPayload(userId, hourlyPayloadDay2406());
+
+  const doc = await getDay('2026-06-24');
+  const sleep = doc!.metrics.sleep;
+  // (a) Los subcampos manuales SIGUEN presentes (no los pisó el sync).
+  assert.equal(sleep.hrAvg, 54, 'sleep.hrAvg manual preservado');
+  assert.equal(sleep.latency, 12, 'sleep.latency manual preservado');
+  // (b) Los subcampos del sync SÍ se actualizaron con lo del payload.
+  assert.equal(sleep.total, 7.5, 'sleep.total actualizado por el sync');
+  assert.equal(sleep.deep, 1.2, 'sleep.deep actualizado por el sync');
+});

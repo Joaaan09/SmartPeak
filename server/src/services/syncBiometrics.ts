@@ -278,7 +278,20 @@ export async function ingestHealthPayload(
     const present: string[] = [];
 
     if (acc.sleep) {
-      set['metrics.sleep'] = acc.sleep;
+      // Sueño por RUTAS PUNTUALES (no reemplazamos metrics.sleep entero): así el
+      // sync NUNCA pisa los subcampos MANUALES metrics.sleep.hrAvg/.latency (que
+      // rellena PATCH /metrics/manual), preservando el contrato "manual gana".
+      // Solo escribimos los subcampos que el payload trae definidos: nunca metemos
+      // `undefined` en el $set (borraría el valor previo).
+      const s = acc.sleep;
+      if (s.total !== undefined) set['metrics.sleep.total'] = s.total;
+      if (s.deep !== undefined) set['metrics.sleep.deep'] = s.deep;
+      if (s.rem !== undefined) set['metrics.sleep.rem'] = s.rem;
+      if (s.core !== undefined) set['metrics.sleep.core'] = s.core;
+      if (s.awake !== undefined) set['metrics.sleep.awake'] = s.awake;
+      if (s.sleepStart !== undefined) set['metrics.sleep.sleepStart'] = s.sleepStart;
+      if (s.sleepEnd !== undefined) set['metrics.sleep.sleepEnd'] = s.sleepEnd;
+      if (s.source !== undefined) set['metrics.sleep.source'] = s.source;
       present.push('sleep');
     }
 
@@ -343,10 +356,11 @@ export async function ingestHealthPayload(
     if (present.length === 0 && !hasWeight) continue;
 
     // Upsert idempotente por día: $set dinámico SOLO con las métricas presentes.
-    // Cada métrica se REEMPLAZA por completo (incluida su serie), de modo que
-    // reenviar el mismo día actualiza las horas sin duplicarlas ni acumular.
-    // No tocamos campos manuales (hrv/spo2) ni readiness ni métricas ausentes en
-    // este payload. El peso se persiste aparte (ver bloque siguiente).
+    // steps/heartRate/activeEnergy se REEMPLAZAN por completo (incluida su serie),
+    // de modo que reenviar el mismo día actualiza las horas sin duplicarlas ni
+    // acumular. El sueño se escribe por rutas puntuales (ver arriba) para no pisar
+    // sus subcampos manuales. No tocamos campos manuales (hrv/spo2) ni readiness ni
+    // métricas ausentes en este payload. El peso se persiste aparte (ver siguiente).
     if (present.length > 0) {
       await DailyMetrics.updateOne(
         { userId, date },

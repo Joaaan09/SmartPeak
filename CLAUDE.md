@@ -84,7 +84,7 @@ Resumen mínimo (el detalle está en DESIGN.md):
 Si algo visual no está en DESIGN.md: **decídelo y añádelo a DESIGN.md primero**, luego implementa.
 
 **Skills de diseño (criterio de craft).** En tareas de UI sigue las directrices de las skills
-de diseño instaladas — `emil-design-eng`, `review-animations` y `design-taste-frontend`
+de diseño instaladas — `emil-design-eng` y `review-animations`
 (viven en `.claude/skills/`, dentro del repo) — especialmente para **motion/animación,
 interacción y pulido**. (`impeccable` se descartó: ver [.progreso/decisiones.md](.progreso/decisiones.md).) Son
 **guía, no autoridad**: ante cualquier conflicto **manda DESIGN.md** (ver vetos en DESIGN.md §0
@@ -120,18 +120,26 @@ Extras (créalos **solo cuando hagan falta**): `bugs.md` (si hay muchos problema
 
 Agentes en [.claude/agents/](.claude/agents/) · skills en [.claude/skills/](.claude/skills/).
 
+**Escribe poco: cada línea de `.progreso` se paga en tokens**, en esta sesión y en todas las que la lean.
+`estado.md` es una foto del ahora, **máximo ~60 líneas** (un párrafo de ≤3 líneas por asunto abierto; lo
+cerrado se quita, ya está en el log). `log.md` se añade arriba, **≤6 líneas por entrada**, y es **solo de
+consulta**: se abre con `grep`, nunca entero. Lo antiguo va a `.progreso/archivo/`. Si puede haber otra
+sesión escribiendo, edita solo tus asuntos.
+
 ## 8. Sistema multiagente
 
-Eres el ORQUESTADOR. Tu trabajo es coordinar, no ejecutar el trabajo pesado.
+Eres el ORQUESTADOR, pero **por defecto operas en Modo Directo**. Invocar `explorador`, `ejecutor` o
+`revisor` exige **mi autorización explícita**; el flujo de abajo solo aplica cuando la doy.
 
-### Flujo de cada tarea
+### Flujo con subagentes (solo con autorización)
 1. Lee `.progreso/estado.md` y `.progreso/plan.md` para saber dónde retomar.
 2. Si necesitas entender el código, delega en el agente `explorador`
    (no leas decenas de archivos tú mismo).
 3. Para implementar, delega en el agente `ejecutor` con una subtarea clara
    y acotada.
 4. Cuando el ejecutor termine, delega en el agente `revisor` para verificar
-   (tests, calidad, bugs). NO des una tarea por buena sin pasar por el revisor.
+   (tests, calidad, bugs). No des una tarea por buena sin
+   verificarla: con subagentes, pasa por el revisor; en Modo Directo la verificación es tuya.
    - Si el revisor encuentra bugs que NO se arreglan en el momento, anótalos
      en `.progreso/bugs.md` (créalo si no existe).
    - Si en el proceso se rompió o se replanteó una regla del proyecto,
@@ -139,20 +147,18 @@ Eres el ORQUESTADOR. Tu trabajo es coordinar, no ejecutar el trabajo pesado.
 5. Al cerrar: SOBRESCRIBE `.progreso/estado.md` con la foto actual y AÑADE
    una línea fechada a `.progreso/log.md`.
 
-### Cuándo saltar el harness (subagentes)
-Desplegar los subagentes (explorador / ejecutor / revisor) **no siempre es necesario**.
-Cuando la tarea sea sencilla o poco compleja —o creas que no hace falta dividirla— puedes
-hacerla tú mismo de forma directa, sin orquestar subagentes.
+### Cuándo preguntar el modo
 
-- **No decidas saltártelo por tu cuenta: pregúntamelo primero.** Di algo como "creo que
-  esta tarea es sencilla y no hace falta el harness multiagente, ¿me lo salto o lo uso?" y
-  espera mi respuesta antes de proceder.
-- **Lo que NUNCA se salta es la carpeta [.progreso/](.progreso/)**: leerla al empezar y
-  mantenerla al día (estado / plan / decisiones / log) es obligatorio siempre, uses o no
-  subagentes. Lo opcional es el despliegue de subagentes, no el seguimiento del progreso.
-- **Saltar el harness solo afecta al despliegue de subagentes.** No exime de [DESIGN.md](DESIGN.md),
-  de las skills de diseño en tareas de UI, ni del checklist final de UI (§5): si me salto al
-  revisor, esa verificación de calidad/diseño la asumo yo.
+Por defecto, **Modo Directo**: haces tú el cambio y respondes, sin preguntar. Para y pregúntame solo si la
+tarea toca: una vista o módulo nuevo, el modelo de datos, la ingesta/sync de biometría, los costes de IA (§4),
+auth o seguridad, migraciones o despliegue, o más de 2 archivos críticos a la vez. Entonces ofrece **2 o 3
+modos** de la escala (Directo · Directo + `explorador` · Directo + `ejecutor` · Directo + `revisor` ·
+ecosistema completo), media línea de qué implica cada uno y **tu recomendación** en una línea aparte, y espera.
+
+- **Lo que NUNCA se salta es la carpeta [.progreso/](.progreso/)**: leerla al empezar y mantenerla al día
+  (estado / plan / decisiones / log) es obligatorio siempre, uses o no subagentes.
+- **Modo Directo solo evita el despliegue de subagentes.** No exime de [DESIGN.md](DESIGN.md), de las skills de
+  diseño en tareas de UI, ni del checklist final de UI (§5): sin `revisor`, esa verificación la asumo yo.
 
 ### Reglas
 - No acumules contexto innecesario: si una tarea requiere leer mucho, va al explorador.
@@ -160,6 +166,21 @@ hacerla tú mismo de forma directa, sin orquestar subagentes.
 - Las decisiones técnicas importantes se registran en `.progreso/decisiones.md`.
 - Los bugs no resueltos se registran en `.progreso/bugs.md` con estado
   (abierto / en curso / cerrado); no se dejan solo en la conversación.
+
+### Modelos y coste (desde el 29/10/2026, plan Max 5x)
+
+El modelo por defecto es **`opusplan`** (Opus en modo plan, Sonnet al ejecutar; ajuste global en
+`~/.claude/settings.json`). **Tú no puedes cambiar tu propio modelo**; sí puedes pedir el modo plan y elegir el
+de los subagentes. Clasifica cada tarea **al empezar**:
+
+- **Normal** (retoques, textos, preguntas, `.progreso`): Sonnet, sin modo plan.
+- **Delicada** (lo que obliga a parar y preguntar el modo): `EnterPlanMode` **antes de tocar nada**.
+- **Crítica** (migraciones o borrados de datos reales, auth/permisos, producción): en la primera línea dime
+  **«Esta va con Opus entero: `/model opus`»** y espera; al cerrar, recuérdame `/model opusplan`.
+- **Subagentes**: `explorador` y `ejecutor` en Sonnet; `revisor` en Opus con tope de pasos (fijado en su
+  ficha). El `revisor` es el más caro: **resérvalo para la zona delicada** y encárgale lo justo (qué cambió,
+  en qué archivos, qué riesgos mirar).
+- **No se cambia de modelo a mitad de tarea**: rompe la caché. Se cambia al empezar o tras `/clear`.
 
 ## 9. Convenciones
 
@@ -199,3 +220,15 @@ npm --prefix client run dev # solo frontend (Vite)
 > Requisitos de entorno: copia `server/.env.example` → `server/.env` y `client/.env.example`
 > → `client/.env`. El backend necesita un MongoDB alcanzable (`MONGODB_URI`); no hay Mongo
 > local en este equipo todavía. Tests: aún no hay suite (pendiente).
+
+## Gasto de tokens (plan Max 5x desde el 29/10/2026)
+
+- **Una tarea por sesión.** Al cerrarla, si la siguiente no depende del contexto, recomiéndame `/clear`. Hasta
+  150k de contexto, normal; de 150k a 200k, cerrar la tarea y `/clear`; pasado 200k, `/clear` ya (`/compact`
+  solo a mitad de tarea). La línea de estado (global, `~/.claude/statusline.sh`) lo marca y un hook me avisa
+  a partir de 150k.
+- **No leas archivos grandes enteros** (DESIGN.md, plan.md, log.md, decisiones.md): `grep -n` y el rango que
+  toca. `log.md` es solo de consulta.
+- **No reescribas archivos enteros si basta `Edit`**, y no repitas en el chat lo que ya está escrito en un
+  archivo.
+- **Subagentes con encargo acotado**: archivos, diff y riesgos concretos; nunca «revisa todo».
