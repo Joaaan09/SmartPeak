@@ -108,3 +108,23 @@ capturas (la barra de navegación es para destinos, no acciones; el día a día 
   (ni manual ni captura). El **Estrés** figura como "Próximamente (requiere HRV)" en la pestaña Hoy.
 - **Pendiente**: implementar la entrada manual (las 3 vías), **empezando por la HRV**. Al hacerlo se
   activa el **estrés derivado** y se completa el componente **HRV del Readiness**.
+
+## 7. Lectura directa por Bluetooth (comprobada el 2026-12-18)
+
+El aparato es la **pulsera KSIX Vitalis Go** (sin pantalla; app KSIX Ring), no un anillo. Habla el protocolo de los anillos
+**Colmi/Yawell**, ya documentado en Gadgetbridge (`service/devices/yawell/ring/`). Desde un PC con Windows (Python + `bleak`):
+
+- **Se lee sin la app oficial y sin cifrado propio.** Salen FC (cada 5 min), actividad, sueño por fases, SpO₂, temperatura, VFC (cada hora)
+  y estrés (cada 30 min). **Contrastado con KSIX Ring (18/12): un día entero de VFC y el sueño coinciden.**
+- ⚠️ **VFC y estrés leídos bien, pero quizá no sean medidas reales:** en 4 días todos los valores caen en la misma franja estrecha, repartidos por igual,
+  sin diferencia noche/día ni relación entre un valor y el siguiente. La FC sí se comporta como real. A favor:
+  sin la pulsera puesta no mide, y dos medidas manuales seguidas salieron casi iguales (puede ser azar).
+  El usuario da los datos por buenos y no quiere más pruebas (18/12). Recomendación: mostrarlos pero sin que pesen en Readiness.
+- **En el iPhone** lo lee el módulo BandBridge (`ios/BandBridge/`), que solo puede enviar lecturas.
+- **Canales:** servicio `6e40fff0…` (escribir `6e400002`, avisos `6e400003`; paquetes de 16 bytes, el último es la suma) y
+  `de5bf728…` (escribir `de5bf72a`, avisos `de5bf729`) para datos grandes.
+- **Lecturas:** `03` batería · `39 <días atrás>` VFC · `37` estrés · `15 <fecha>` FC · `43 <días atrás>…` actividad ·
+  `bc 27` sueño · `bc 2a` SpO₂ · `bc 25` temperatura (las `bc` llevan CRC-16/MODBUS). No enviar a ciegas: `08` apaga y `ff` borra de fábrica.
+- **Límites vistos:** acepta una conexión a la vez (hay que apagar el Bluetooth del iPhone), se anuncia de forma intermitente y
+  conectar puede tardar ~30 s: margen de 120 s, no de 30 (cortaba antes de tiempo). Conectada, todo se lee en 15 s. Con la batería agotada hay hueco de datos.
+- **Sin confirmar:** histórico de SpO₂ y temperatura de días anteriores (solo se ha visto el de hoy).

@@ -141,6 +141,8 @@ Reglas:
   de chrome usa un `--m-*`.
 
 ### Temas (valores copiados TAL CUAL de la landing)
+
+> La app de iPhone repite estos valores en `ios/SmartPeak/Theme.swift`: si cambia un token aquí, se cambia también allí.
 ```
 Dark / "tinta" (default):
   --bg #0E0F12  --surface #16181D  --surface-2 #1C1F26

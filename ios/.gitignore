@@ -1,0 +1,7 @@
+# Lo genera XcodeGen a partir de project.yml
+*.xcodeproj
+SmartPeak/Info.plist
+.build/
+build/
+Payload/
+*.ipa

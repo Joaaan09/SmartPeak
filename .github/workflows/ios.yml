@@ -1,0 +1,83 @@
+name: iOS
+
+# Prueba el protocolo de la pulsera y compila la app SIN firmar; la firma la pone SideStore al instalarla.
+# El repositorio es público: aquí no entran secretos ni datos de salud.
+on:
+  push:
+    branches: [staging]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  protocolo:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ios/BandBridge
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Pruebas del protocolo
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee test.log || { grep -E "error:" test.log | sort -u | head -20 | sed 's/^/::error::/'; exit 1; }
+      - name: Prueba por mutación
+        # Rompe el descifrado a mano: si las pruebas siguen en verde, no prueban nada.
+        run: |
+          mutar() {
+            cp "$1" original.swift
+            sed -i '' "$2" "$1"
+            if cmp -s "$1" original.swift; then echo "::error::La mutación no cambia nada: $2"; exit 1; fi
+            swift test > mutacion.log 2>&1 && { echo "::error::Las pruebas no detectan: $2"; exit 1; }
+            grep -qE "with [1-9][0-9]* failure" mutacion.log || { echo "::error::La mutación no compila: $2"; exit 1; }
+            mv original.swift "$1"
+          }
+          F=Sources/BandProtocol
+          mutar $F/ReadingSession.swift 's/firstValueIndex: 6)/firstValueIndex: 5)/'
+          mutar $F/Decoders.swift 's/slot \* interval/(slot + 1) * interval/'
+          mutar $F/Decoders.swift 's/guard index == nextIndex/guard index >= nextIndex/'
+          mutar $F/BandRequest.swift 's/midnight >> (8/midnight >> (4/'
+
+  app:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Generar el proyecto
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Compilar sin firmar
+        run: |
+          set -o pipefail
+          xcodebuild -project SmartPeak.xcodeproj -scheme SmartPeak -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee build.log \
+            || { grep -E "error:" build.log | sort -u | head -20 | sed 's/^/::error::/'; exit 1; }
+      - name: Empaquetar
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/SmartPeak.app Payload/
+          test -f Payload/SmartPeak.app/SmartPeak
+          test -f Payload/SmartPeak.app/SpaceMono-Bold.ttf
+          zip -qry SmartPeak.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SmartPeak-ipa
+          path: ios/SmartPeak.ipa
+          if-no-files-found: error
+          retention-days: 30
