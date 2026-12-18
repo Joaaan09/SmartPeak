@@ -1,0 +1,12 @@
+{
+  "model": "opusplan",
+  "permissions": {
+    "allow": [
+      "Bash(bash scripts/init.sh)",
+      "Bash(npm run typecheck)"
+    ],
+    "deny": [
+      "Bash(git push *)"
+    ]
+  }
+}

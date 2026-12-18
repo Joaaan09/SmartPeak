@@ -62,9 +62,9 @@
   manual (endpoint + UI) + mostrar el peso en `Hoy` (hoy «Próximamente»). (2026-06-30)
 - [ ] **Ingesta de biometría no-exportada (HRV · FC-sueño · SpO₂ · temperatura · latencia) — manual + captura IA.**
   Alcance "todo lo del anillo" + OpenAI visión (`gpt-4o-mini`, configurable). Faseado (2026-07-03):
-  - [ ] **A · Backend manual**: schema ampliado (`temperature`, `sleep.hrAvg`, `sleep.latency`) +
+  - [x] **A · Backend manual**: schema ampliado (`temperature`, `sleep.hrAvg`, `sleep.latency`) +
     `PATCH /api/metrics/manual` (JWT, `source:'manual'`, merge por-campo sin pisar el sync) + tests.
-  - [ ] **B · Activar HRV**: componente HRV del Readiness (ya cableado) + **estrés derivado de HRV**
+  - [x] **B · Activar HRV**: componente HRV del Readiness (ya cableado) + **estrés derivado de HRV**
     (hoy proxy por FC en `stress.ts`) + tests.
   - [ ] **C · Front teclado**: hoja/bottom-sheet reutilizable (no existe aún) + casos `hrv`/`spo2`/`temp`
     en `MetricDetailPage` con form de teclado (crear/editar, incl. histórico).
@@ -93,3 +93,17 @@
 - [ ] Respuesta JSON estructurada y corta
 - [ ] Caché del análisis del día en MongoDB
 - [ ] Definir enfoques por rol (Powerlifting / Hipertrofia / Salud General)
+
+## Fase 4 — App nativa de iPhone con BandBridge (aprobada 2026-12-19)
+
+Una sola app, SmartPeak, con **BandBridge** dentro: el módulo que lee la pulsera por Bluetooth. Lee en cualquier sitio, guarda en el móvil y
+sube al servidor cuando hay conexión; sin cobertura enseña lo leído en local. La web sigue. No usa Apple Salud, así que vale la firma
+gratis con SideStore (caduca a los 7 días y se renueva sola). No se usa el Mac del trabajo del usuario.
+
+- [ ] Compilar sin Mac: GitHub Actions con macOS (gratis: el repo es público). **Nada de datos reales en código, tests ni logs de Actions**
+- [ ] **Prueba de la cadena, lo primero**: app mínima que conecta, lee la VFC y se instala con SideStore. Si falla, se replantea todo.
+  Código escrito en `ios/` (19/12); falta que compile en la nube (push del usuario), instalarla y compararla con KSIX Ring
+- [ ] Widget mínimo con firma gratis (necesita compartir datos app–widget)
+- [ ] Lectura en segundo plano: comprobar qué permite iOS de verdad
+- [ ] Endpoint de ingesta de la pulsera (zona delicada): token de sync, idempotente, sin pisar lo manual
+- [ ] Pantallas nativas contra DESIGN.md

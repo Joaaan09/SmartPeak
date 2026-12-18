@@ -4,6 +4,25 @@
 
 ---
 
+### 2026-12-19 · App nativa de iPhone que lee la pulsera por Bluetooth (BandBridge)
+
+- **Por qué:** KSIX Ring no pasa a Salud la VFC, el estrés, el SpO₂ ni la temperatura, y el usuario quiere verlos fuera de casa y con widgets.
+  Leer la pulsera directamente evita teclear y la captura + IA (T1–T4, en pausa). La web sigue.
+- **Una sola app** con BandBridge dentro, no dos: una firma, una renovación, y sin pasar datos entre apps.
+- **SideStore y no cuenta de pago (99 $/año):** sin Apple Salud no hace falta; el firmador de SideStore quita ese permiso hoy. A cambio caduca a los 7 días.
+- **Compilación en GitHub Actions:** no se usa el Mac del trabajo, y es gratis con el repo público. Por eso, cero datos reales en código y logs.
+- **Solo lecturas, por diseño** (tipo cerrado). Protocolo escrito de cero: Gadgetbridge es AGPL y solo se usa como documentación.
+
+### 2026-12-18 · Arnés igualado a la plantilla `claude-harness`: modelo en el repo y § estables
+
+- **`opusplan` se fija en `.claude/settings.json` del repo**, no en `~/.claude`: el ajuste global no define modelo y lo
+  global no viaja al clonar (ya pasó con las skills, 2026-06-30).
+- **CLAUDE.md conserva su numeración §1–§10** en vez de adoptar la de la plantilla: código, agentes e `init.sh` citan
+  esos números. Lo nuevo va detrás (§11 Seguridad).
+- **Severidad del revisor** calibrada para un único usuario real (el dueño) con biometría real (dicho por el usuario).
+
+---
+
 ### 2026-07-03 · (Fase B) estrés derivado de HRV: patrón aditivo + fórmula z-score inversa
 
 - **Decisión:** el estrés incorpora la **HRV como componente principal** (peso `0.6`) cuando hay

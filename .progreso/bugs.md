@@ -2,6 +2,7 @@
 
 > Estado: **abierto** / **en curso** / **cerrado**. Los detecta el revisor; se cierran al corregir
 > y **reverificar**. Los no resueltos en el momento se quedan aquí (no solo en la conversación).
+> **Cada bug abierto lleva una línea `- [ ]`**: es lo que cuenta `scripts/init.sh`. Al cerrarlo, `- [x]` con la fecha.
 
 > **2026-07-03 · TODOS los de la Fase A CERRADOS** — corregidos por el ejecutor y **reverificados por
 > el orquestador** (typecheck limpio + 57/57 tests, incl. el test de regresión `ok 57` del crítico y
@@ -9,10 +10,19 @@
 
 ---
 
+## 2026-12-18 · Servidor detrás de dos proxies
+
+- [ ] 🟡 **`req.ip` no es la IP del usuario.** `server/src/app.ts:16` pone `trust proxy: 1`, pero en producción hay dos
+  saltos (Nginx Proxy Manager → nginx del frontend → backend), así que `req.ip` es la IP del proxy. Simulado con
+  Express: 1 salto → IP del proxy; 2 saltos → la del cliente. **Hoy no rompe nada** (nadie la usa), pero un límite de
+  intentos de login por IP bloquearía a todos a la vez: corregirlo antes de añadirlo. `req.secure` también sale
+  `false` (`client/nginx.conf` reescribe `X-Forwarded-Proto`); la cookie no depende de él.
+
+---
+
 ## 2026-07-03 · Fase B (motor de scores)
 
-### 🟢 [abierto] Tipo espejo del front desactualizado: `StressResult.confidence`
-- El backend (Fase B) devuelve `confidence: 'proxy' | 'low' | 'medium' | 'high'`, pero el tipo del
+- [ ] 🟢 **Tipo espejo del front desactualizado: `StressResult.confidence`.** El backend (Fase B) devuelve `confidence: 'proxy' | 'low' | 'medium' | 'high'`, pero el tipo del
   client `client/src/features/today/types.ts:187` sigue en `confidence: 'proxy'`. **Hoy no rompe** (la
   card de estrés es "soon" y no se lee), pero hay que **sincronizarlo al conectar la card real (Fase D)**.
 

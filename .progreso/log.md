@@ -4,6 +4,23 @@
 
 ---
 
+2026-12-19 (**App mínima de iPhone con BandBridge**) — Escrita `ios/`: paquete BandBridge (protocolo + CoreBluetooth, solo lecturas), app SwiftUI de una pantalla (batería, VFC, pulso, sueño, última lectura guardada) y workflow `ios.yml` (pruebas, 4 mutaciones, `.ipa` sin firmar).
+Verificado: CRC contra la lectura real, colores iguales a `tokens.css`, YAML válido. **Sin compilar ni ejecutar**: en este equipo no hay Swift. Falta el push del usuario e instalarla con SideStore. Modo: Directo.
+
+---
+
+2026-12-18 (**Pulsera por Bluetooth, investigación**) — La KSIX Vitalis Go usa el protocolo Colmi/Yawell (Gadgetbridge): todas las métricas leídas desde el PC con `bleak`, solo peticiones de lectura. VFC y sueño coinciden con KSIX Ring. Duda abierta: VFC y estrés en una franja fija y sin patrón noche/día.
+También: app nativa sin cuenta de pago (SideStore) sin acceso a Salud hoy, comprobado en el código de su firmador. Rumbo: app nativa con BandBridge (`plan.md`, Fase 4). Archivos: `dispositivo.md` §7, `estado.md`, `plan.md`. Sin tocar código ni commitear.
+Sin verificar: que la VFC sea una medida real. Modo: Directo.
+
+---
+
+2026-12-18 (**Arnés igualado a la plantilla**) — Estructura y reglas de trabajo de `claude-harness/template` con contenido propio de SmartPeak: CLAUDE.md (§0, §7–§11, Lecciones, Documento vivo), `.claude/settings.json`, `server/CLAUDE.md`, `lecciones.md` (14, sacadas de log/bugs/decisiones) y los tres agentes + README.
+TotalGrind no está en este equipo: no se ha comparado contra él. `init.sh` sin cambios (sus § siguen valiendo). `estado.md`, `plan.md` y `bugs.md` puestos al día.
+Encontrado: `req.ip` devuelve la IP del proxy (bugs.md). Verificado: typecheck, lint y 61/61 tests en una copia temporal; enlaces y § con script; `init.sh`. Sin tocar código ni commitear. Modo: Directo.
+
+---
+
 2026-10-29 (**Arnés Max 5x**) — Arnés del plan Max 5x portado desde TotalGrind (Modo Directo): agentes con `model`/`effort`/`maxTurns` (revisor en Opus con tope, el resto en Sonnet), `scripts/init.sh` corto, skills de diseño podadas (quedan emil-design-eng y review-animations), `estado.md` condensado a ≤60 líneas (el anterior, en `.progreso/archivo/`), y CLAUDE.md con «Modelos y coste» y «Gasto de tokens». Ajustes globales (`opusplan`, línea de estado, aviso de contexto) en `~/.claude`. Verificado: `init.sh` corre y los agentes mantienen su frontmatter; sin probar aún en una sesión real. Además §8 pasa a Modo Directo por defecto (antes: orquestar siempre).
 
 ---
