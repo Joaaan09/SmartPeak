@@ -100,9 +100,9 @@ Una sola app, SmartPeak, con **BandBridge** dentro: el módulo que lee la pulser
 sube al servidor cuando hay conexión; sin cobertura enseña lo leído en local. La web sigue. No usa Apple Salud, así que vale la firma
 gratis con SideStore (caduca a los 7 días y se renueva sola). No se usa el Mac del trabajo del usuario.
 
-- [ ] Compilar sin Mac: GitHub Actions con macOS (gratis: el repo es público). **Nada de datos reales en código, tests ni logs de Actions**
+- [x] Compilar sin Mac: GitHub Actions con macOS (gratis: el repo es público). **Nada de datos reales en código, tests ni logs de Actions**
 - [ ] **Prueba de la cadena, lo primero**: app mínima que conecta, lee la VFC y se instala con SideStore. Si falla, se replantea todo.
-  Código escrito en `ios/` (19/12); falta que compile en la nube (push del usuario), instalarla y compararla con KSIX Ring
+  Compila en la nube con las pruebas en verde (19/12); falta instalarla y compararla con KSIX Ring
 - [ ] Widget mínimo con firma gratis (necesita compartir datos app–widget)
 - [ ] Lectura en segundo plano: comprobar qué permite iOS de verdad
 - [ ] Endpoint de ingesta de la pulsera (zona delicada): token de sync, idempotente, sin pisar lo manual

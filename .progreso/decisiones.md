@@ -10,6 +10,7 @@
   Leer la pulsera directamente evita teclear y la captura + IA (T1–T4, en pausa). La web sigue.
 - **Una sola app** con BandBridge dentro, no dos: una firma, una renovación, y sin pasar datos entre apps.
 - **SideStore y no cuenta de pago (99 $/año):** sin Apple Salud no hace falta; el firmador de SideStore quita ese permiso hoy. A cambio caduca a los 7 días.
+  Apple retiró LocalDevVPN de la App Store (dic. 2026): en su lugar, la app **WireGuard** con la configuración que exporta SideStore. Plan B: AltStore Classic, que renueva por wifi con el PC.
 - **Compilación en GitHub Actions:** no se usa el Mac del trabajo, y es gratis con el repo público. Por eso, cero datos reales en código y logs.
 - **Solo lecturas, por diseño** (tipo cerrado). Protocolo escrito de cero: Gadgetbridge es AGPL y solo se usa como documentación.
 

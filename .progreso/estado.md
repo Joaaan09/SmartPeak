@@ -17,8 +17,8 @@ Esfuerzo, Energía, Estrés-proxy) en `server/src/services/scores/`, detalle int
 ## Asuntos abiertos
 
 - **Pulsera por Bluetooth → app nativa:** se leen todas las métricas de la KSIX Vitalis Go sin la app oficial y coinciden con ella
-  (`dispositivo.md` §7; la VFC, con reservas). **App mínima de iPhone con BandBridge escrita en `ios/`, SIN COMPILAR** (aquí no hay Swift):
-  falta `git push` del usuario, ver el workflow `iOS` y probarla en el iPhone con SideStore (`plan.md`, Fase 4). T1–T4 quedan en pausa: BandBridge las haría innecesarias.
+  (`dispositivo.md` §7; la VFC, con reservas). **App mínima de iPhone con BandBridge en `ios/`: compila en la nube y pasa las pruebas**;
+  falta instalarla con SideStore y comparar con KSIX Ring (`plan.md`, Fase 4). T1–T4 quedan en pausa: BandBridge las haría innecesarias.
 - **Entrada manual de HRV (T1, la siguiente prioridad):** el backend está hecho y con tests (`PATCH /api/metrics/manual`, y
   `scores/` ya usa `metrics.hrv`); **falta la UI**: card HRV clickable a `/metrica/hrv` con formulario (fases C y D del plan). La HRV tecleada = variabilidad media durante el sueño (rMSSD, ms). Después T2 (hoja «Añadir datos
   de hoy» + SpO₂), T3 (captura + IA visión; falta decidir modelo) y T4 (Atajo de iOS `/api/ingest/capturas`). Ver `dispositivo.md`.

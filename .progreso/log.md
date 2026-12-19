@@ -5,7 +5,7 @@
 ---
 
 2026-12-19 (**App mínima de iPhone con BandBridge**) — Escrita `ios/`: paquete BandBridge (protocolo + CoreBluetooth, solo lecturas), app SwiftUI de una pantalla (batería, VFC, pulso, sueño, última lectura guardada) y workflow `ios.yml` (pruebas, 4 mutaciones, `.ipa` sin firmar).
-Verificado: CRC contra la lectura real, colores iguales a `tokens.css`, YAML válido. **Sin compilar ni ejecutar**: en este equipo no hay Swift. Falta el push del usuario e instalarla con SideStore. Modo: Directo.
+Verificado: CRC contra la lectura real, colores iguales a `tokens.css`, y workflow en verde a la primera (pruebas, 4 mutaciones detectadas, `.ipa` generado). **Sin probar en el iPhone**: falta instalarla con SideStore (con WireGuard: LocalDevVPN ya no está en la App Store). Modo: Directo.
 
 ---
 
