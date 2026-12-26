@@ -30,6 +30,10 @@ jobs:
         run: |
           set -o pipefail
           swift test 2>&1 | tee test.log || { grep -E "error:" test.log | sort -u | head -20 | sed 's/^/::error::/'; exit 1; }
+      - name: Pruebas de lo que enseña «Hoy»
+        run: |
+          set -o pipefail
+          swift test --package-path ../TodayKit 2>&1 | tee today.log || { grep -E "error:" today.log | sort -u | head -20 | sed 's/^/::error::/'; exit 1; }
       - name: Prueba por mutación
         # Rompe el descifrado a mano: si las pruebas siguen en verde, no prueban nada.
         run: |
@@ -40,12 +44,18 @@ jobs:
             swift test > mutacion.log 2>&1 && { echo "::error::Las pruebas no detectan: $2"; exit 1; }
             grep -qE "with [1-9][0-9]* failure" mutacion.log || { echo "::error::La mutación no compila: $2"; exit 1; }
             mv original.swift "$1"
+            touch "$1" # con la fecha antigua no se recompila y la mutación se arrastra a la siguiente
           }
           F=Sources/BandProtocol
           mutar $F/ReadingSession.swift 's/firstValueIndex: 6)/firstValueIndex: 5)/'
           mutar $F/Decoders.swift 's/slot \* interval/(slot + 1) * interval/'
           mutar $F/Decoders.swift 's/guard index == nextIndex/guard index >= nextIndex/'
           mutar $F/BandRequest.swift 's/midnight >> (8/midnight >> (4/'
+          mutar $F/Decoders.swift 's/packet\[9\]/packet[11]/'
+          mutar $F/Decoders.swift 's/hour \* 60/hour * 30/'
+          mutar $F/Decoders.swift 's/200 + Int(raw)/Int(raw)/'
+          mutar $F/Decoders.swift 's/chunk\[1\] == type/chunk[1] != 0/'
+          mutar $F/ReadingSession.swift 's/case .stress: return .stress/case .stress: return nil/'
 
   app:
     runs-on: macos-26

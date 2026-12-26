@@ -3,7 +3,7 @@
 > Máximo ~60 líneas. Un párrafo de ≤3 líneas por asunto ABIERTO; lo cerrado se quita (ya está en `log.md`).
 > Se SOBRESCRIBE. Estado anterior completo (hasta 29/10/2026): [archivo/estado-hasta-2026-10-29.md](archivo/estado-hasta-2026-10-29.md).
 
-**Última actualización:** 2026-12-18 (arnés). Lo de producto viene del 30/06–3/07 y solo se ha contrastado con el código donde se dice.
+**Última actualización:** 2026-12-25 (app en el iPhone). Lo de producto viene del 30/06–3/07 y solo se ha contrastado con el código donde se dice.
 
 ## Qué hay
 
@@ -16,9 +16,10 @@ Esfuerzo, Energía, Estrés-proxy) en `server/src/services/scores/`, detalle int
 
 ## Asuntos abiertos
 
-- **Pulsera por Bluetooth → app nativa:** se leen todas las métricas de la KSIX Vitalis Go sin la app oficial y coinciden con ella
-  (`dispositivo.md` §7; la VFC, con reservas). **App mínima de iPhone con BandBridge en `ios/`: compila en la nube y pasa las pruebas**;
-  falta instalarla con SideStore y comparar con KSIX Ring (`plan.md`, Fase 4). T1–T4 quedan en pausa: BandBridge las haría innecesarias.
+- **Pulsera por Bluetooth → app nativa:** la app de `ios/` está **en el iPhone y lee la pulsera** (25/12; instalada por cable con iloader,
+  **caduca el 1/1/2027**). Cuadra con KSIX Ring. SpO₂, estrés, temperatura y pasos: programados y probados, **sin compilar ni ver**; salen en `Hoy` (sin detalle) y en «Datos en bruto». T1–T4, en pausa.
+- **Pantallas nativas y widgets:** escritas las 4 pestañas y los detalles (`ios/TodayKit` probado); **SwiftUI sin compilar**: falta push a
+  `staging`, ver el workflow y probarlas en el iPhone. Widgets solo diseñados (`mockup-ios.html`, DESIGN.md §15): **falta elegir**.
 - **Entrada manual de HRV (T1, la siguiente prioridad):** el backend está hecho y con tests (`PATCH /api/metrics/manual`, y
   `scores/` ya usa `metrics.hrv`); **falta la UI**: card HRV clickable a `/metrica/hrv` con formulario (fases C y D del plan). La HRV tecleada = variabilidad media durante el sueño (rMSSD, ms). Después T2 (hoja «Añadir datos
   de hoy» + SpO₂), T3 (captura + IA visión; falta decidir modelo) y T4 (Atajo de iOS `/api/ingest/capturas`). Ver `dispositivo.md`.

@@ -9,6 +9,10 @@
 - **AAAA-MM-DD — Qué pasó, en una frase.** Contexto, causa real (no el síntoma) y cómo se evita la próxima vez.
 -->
 
+- **2026-12-25 — La prueba por mutación arrastraba la mutación anterior.** `mutar` restauraba con `mv original.swift`, que
+  devuelve una fecha antigua: SwiftPM no recompilaba y la mutación seguía dentro de la vuelta siguiente, que podía salir
+  «detectada» sin serlo. Se vio al pasar datos por el código «restaurado» y salir todo vacío. Ahora `touch` tras restaurar.
+
 - **2026-07-03 — Un re-sync borraba la FC del sueño y la latencia tecleadas.** El sync hacía
   `$set['metrics.sleep'] = …` y reemplazaba el objeto entero, sin los campos manuales `hrAvg`/`latency`: se perdían en
   silencio. Arreglo: escribir por rutas puntuales (`metrics.sleep.total`…) y test de regresión. Regla: si un objeto

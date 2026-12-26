@@ -11,6 +11,14 @@ public struct MinuteSample: Codable, Equatable {
     }
 }
 
+/// Lo que se puede saltar si la pulsera no responde: la lectura sigue y se avisa.
+public enum BandMetric: String, Codable, Equatable {
+    case stress
+    case steps
+    case spo2
+    case temperature
+}
+
 public struct DaySeries: Codable, Equatable {
     public let day: Date
     public let samples: [MinuteSample]
@@ -22,9 +30,9 @@ public struct DaySeries: Codable, Equatable {
 
     public var minimum: Int? { samples.map(\.value).min() }
     public var maximum: Int? { samples.map(\.value).max() }
+    public var total: Int { samples.reduce(0) { $0 + $1.value } }
     public var average: Int? {
         guard !samples.isEmpty else { return nil }
-        let total = samples.reduce(0) { $0 + $1.value }
         return Int((Double(total) / Double(samples.count)).rounded())
     }
 }
@@ -75,6 +83,15 @@ public struct BandSnapshot: Codable, Equatable {
     public var hrv: DaySeries?
     public var heartRate: DaySeries?
     public var sleep: SleepNight?
+    // Opcionales también por la lectura ya guardada en el móvil, que no los tiene.
+    public var stress: DaySeries?
+    /// Pasos de cada tramo; el total del día es `total`.
+    public var steps: DaySeries?
+    public var spo2: DaySeries?
+    /// En décimas de grado: 365 son 36,5 °C.
+    public var temperature: DaySeries?
+    /// Lo que no se ha podido leer, que no es lo mismo que no tener dato.
+    public var unread: [BandMetric]?
 
     public init(readAt: Date, battery: Int? = nil, hrv: DaySeries? = nil, heartRate: DaySeries? = nil, sleep: SleepNight? = nil) {
         self.readAt = readAt

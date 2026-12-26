@@ -6,7 +6,7 @@ struct SmartPeakApp: App {
 
     var body: some Scene {
         WindowGroup {
-            BandView(model: model)
+            RootView(model: model)
         }
     }
 }

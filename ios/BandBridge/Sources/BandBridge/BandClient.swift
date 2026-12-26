@@ -79,6 +79,15 @@ public final class BandClient: NSObject {
         state = final
     }
 
+    /// Si lo imprescindible ya está leído, un fallo no tira la lectura: se guarda lo que haya.
+    private func fail(_ failure: Failure) {
+        if let snapshot = session?.finishEarly() {
+            finish(.finished(snapshot))
+        } else {
+            finish(.failed(failure))
+        }
+    }
+
     private func schedule(after seconds: TimeInterval, _ action: @escaping () -> Void) {
         timeout?.cancel()
         let item = DispatchWorkItem(block: action)
@@ -91,7 +100,7 @@ public final class BandClient: NSObject {
     private func search() {
         guard let central, session != nil else { return }
         state = .searching
-        schedule(after: Self.connectionTimeout) { [weak self] in self?.finish(.failed(.notFound)) }
+        schedule(after: Self.connectionTimeout) { [weak self] in self?.fail(.notFound) }
         // Si KSIX Ring la tiene conectada ya no se anuncia, pero iOS nos deja compartir esa conexión.
         let connected = central.retrieveConnectedPeripherals(withServices: [ID.smallService, ID.largeService])
         if let known = connected.first(where: { Self.isBand($0.name) }) {
@@ -112,7 +121,7 @@ public final class BandClient: NSObject {
         characteristics = [:]
         peripheral.delegate = self
         state = .connecting
-        schedule(after: Self.connectionTimeout) { [weak self] in self?.finish(.failed(.connectionLost)) }
+        schedule(after: Self.connectionTimeout) { [weak self] in self?.fail(.connectionLost) }
         central.connect(peripheral)
     }
 
@@ -122,7 +131,7 @@ public final class BandClient: NSObject {
         guard let band, let request = session?.request else { return }
         let target = request.channel == .small ? ID.smallWrite : ID.largeWrite
         guard let characteristic = characteristics[target] else {
-            finish(.failed(.unsupported))
+            fail(.unsupported)
             return
         }
         state = .reading
@@ -130,9 +139,23 @@ public final class BandClient: NSObject {
         band.writeValue(Data(request.bytes), for: characteristic, type: .withoutResponse)
     }
 
+    /// Tras un paso terminado, el siguiente vuelve a tener todos sus reintentos.
+    private func advance(_ outcome: ReadingSession.Outcome) {
+        retries = 0
+        if outcome == .next {
+            sendCurrentRequest()
+        } else if let snapshot = session?.snapshot {
+            finish(.finished(snapshot))
+        }
+    }
+
     private func retryStep() {
         guard retries < Self.maxRetries else {
-            finish(.failed(.badResponse))
+            if let outcome = session?.skipStep() {
+                advance(outcome)
+            } else {
+                fail(.badResponse)
+            }
             return
         }
         retries += 1
@@ -142,13 +165,23 @@ public final class BandClient: NSObject {
 
     private func lostConnection() {
         guard session != nil else { return }
-        guard retries < Self.maxRetries else {
-            finish(.failed(.connectionLost))
-            return
+        if retries < Self.maxRetries {
+            retries += 1
+            session?.restartStep()
+        } else {
+            // Si el paso que corta la conexión se puede saltar, se salta y se vuelve a conectar.
+            guard let outcome = session?.skipStep() else {
+                fail(.connectionLost)
+                return
+            }
+            retries = 0
+            // Era el último: no hay que volver a conectar. `advance` cierra la lectura con lo que hay.
+            if outcome == .finished {
+                advance(outcome)
+                return
+            }
         }
-        retries += 1
         band = nil
-        session?.restartStep()
         search()
     }
 }
@@ -158,9 +191,9 @@ extension BandClient: CBCentralManagerDelegate {
         guard session != nil else { return }
         switch central.state {
         case .poweredOn: search()
-        case .poweredOff: finish(.failed(.bluetoothOff))
-        case .unauthorized: finish(.failed(.notAuthorized))
-        case .unsupported: finish(.failed(.unsupported))
+        case .poweredOff: fail(.bluetoothOff)
+        case .unauthorized: fail(.notAuthorized)
+        case .unsupported: fail(.unsupported)
         default: break // .unknown y .resetting: iOS volverá a avisar.
         }
     }
@@ -194,7 +227,7 @@ extension BandClient: CBPeripheralDelegate {
         guard peripheral == band else { return }
         let services = peripheral.services ?? []
         guard error == nil, services.count >= 2 else {
-            finish(.failed(.unsupported))
+            fail(.unsupported)
             return
         }
         for service in services {
@@ -215,7 +248,7 @@ extension BandClient: CBPeripheralDelegate {
     public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         guard peripheral == band else { return }
         guard error == nil else {
-            finish(.failed(.unsupported))
+            fail(.unsupported)
             return
         }
         guard characteristics[ID.smallNotify]?.isNotifying == true, characteristics[ID.largeNotify]?.isNotifying == true else { return }
@@ -231,14 +264,8 @@ extension BandClient: CBPeripheralDelegate {
         default: return
         }
         do {
-            switch try session?.receive([UInt8](value), on: channel) {
-            case .next:
-                sendCurrentRequest()
-            case .finished:
-                if let snapshot = session?.snapshot { finish(.finished(snapshot)) }
-            case .waiting, nil:
-                break
-            }
+            guard let outcome = try session?.receive([UInt8](value), on: channel), outcome != .waiting else { return }
+            advance(outcome)
         } catch {
             retryStep()
         }

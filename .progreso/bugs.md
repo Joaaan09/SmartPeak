@@ -10,6 +10,13 @@
 
 ---
 
+## 2026-12-25 · App de iPhone (`ios/SmartPeak/BandView.swift`)
+
+- [ ] 🟢 **Al hacer scroll, el contenido se monta sobre la barra de estado** (hora y batería): falta fondo opaco en el borde superior. Arreglo escrito (25/12), sin ver en el iPhone.
+- [ ] 🟢 **La cifra grande de «Sueño» incluye los minutos despierto** (es tiempo en cama). Cuadra con KSIX Ring, pero la web usa sueño sin despierto: unificar. «Hoy» ya lo descuenta; queda en «Datos en bruto».
+
+---
+
 ## 2026-12-18 · Servidor detrás de dos proxies
 
 - [ ] 🟡 **`req.ip` no es la IP del usuario.** `server/src/app.ts:16` pone `trust proxy: 1`, pero en producción hay dos

@@ -5,6 +5,8 @@ options:
 packages:
   BandBridge:
     path: BandBridge
+  TodayKit:
+    path: TodayKit
 targets:
   SmartPeak:
     type: application
@@ -15,13 +17,15 @@ targets:
         product: BandBridge
       - package: BandBridge
         product: BandProtocol
+      - package: TodayKit
+        product: TodayKit
     info:
       path: SmartPeak/Info.plist
       properties:
         CFBundleDisplayName: SmartPeak
         CFBundleDevelopmentRegion: es
-        CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "0.2.0"
+        CFBundleVersion: "2"
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

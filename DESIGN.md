@@ -189,6 +189,9 @@ el chrome.
 familia cálida "carga"; energía toma un coral más rojizo que el ámbar de pasos y se separa del
 rojo puro de `--neg` por su componente naranja. Pendiente de validación visual junto a Pasos.
 
+**App de iPhone, «Datos en bruto» (2026-12-25):** SpO₂, temperatura y estrés van **en tinta neutra** (`--text`): los dos primeros
+aún no tienen `--m-*` (**pendiente de decidir**) y el estrés solo llevará semáforo cuando sea una medida fiable (§ scores).
+
 ### 3c. ~~Gradiente IA~~ — RETIRADO (2026-06-29)
 El coach es **monocromo** como la landing: sin gradiente, sin barra superior de color. La señal
 de "inteligente" la dan la superficie elevada (`--surface-2`), el eyebrow técnico y un LED
@@ -613,3 +616,34 @@ Orden de lectura: **HERO** (Preparación + Coach) → **scores interpretados** (
 energía · Esfuerzo) → **crudos** (FC reposo · Pasos · Energía activa) → **Próximamente** (Estrés ·
 Tendencia) → **manuales** (HRV · SpO₂ · Peso). El grid es `auto-flow:dense`; se respetan los spans
 actuales (scores y crudos en span 3, Readiness 5×2, Coach 4×2, Tendencia span 8).
+
+---
+
+## 15. App de iPhone y widgets — añadido 2026-12-25
+
+Pantallas **nativas (SwiftUI)** que toman la web como referencia: mismos tokens, tipografías, pestañas y tarjetas.
+Maqueta: [mockup-ios.html](mockup-ios.html). Aquí solo lo que cambia respecto a la web.
+
+- **Navegación:** tab bar del sistema con los cuatro iconos de §6, monocroma. Cada detalle es un *push* con el «atrás» del sistema.
+- **Tema:** sigue al de iOS; la app no tiene interruptor propio.
+- **Cabecera de `Hoy`:** «Leída hace X · batería» y el botón píldora **«Leer pulsera»** en el sitio de «Sincronizar».
+- **Tarjeta grande:** **Sueño** mientras la app no hable con el servidor; después, **Preparación** (§7). No se pinta un anillo
+  vacío presidiendo la pantalla.
+- **Anillo solo si hay meta** (sueño 8 h; pasos 10 000). Sin meta (FC reposo, VFC), la tarjeta lleva la **línea del día**
+  con sus datos reales, no un anillo arbitrario.
+- **El sueño se cuenta sin los minutos despierto.**
+- **Con detalle:** Sueño, FC reposo y VFC. Pasos, SpO₂, temperatura y estrés son tarjetas sin detalle (no se pulsan).
+- **SpO₂** trae dos valores por hora: la línea pasa por el medio. **Estrés** en tinta y sin semáforo (puede no ser una medida real).
+- **No leído ≠ sin dato:** el pie dice «no se pudo leer».
+- **Dato de otro día:** la cifra pasa a `--text-muted` y el pie dice de qué día es («ayer», «23 dic»).
+- **Gráficas:** Swift Charts (del sistema, accesible), no SVG a mano. Un hueco sin medida corta la línea; no se une.
+- **Movimiento:** solo se llena el anillo (800 ms, `--ease-out`; nada con «reducir movimiento») y la pulsación encoge a 0,97.
+  Sin escalonado ni conteo de cifras: se entra muchas veces al día.
+
+### Widgets
+- **Dicen de cuándo es el dato** (hora de lectura, o el día): solo cambian cuando la app lee la pulsera.
+- **Se entienden sin color:** el bloqueo y el modo tintado lo quitan. La etiqueta y la forma bastan.
+- **Una idea por widget:** el pequeño, una cifra; el mediano, como mucho tres. Sin gráficas.
+- **Dato antiguo:** cifra atenuada + «Abre SmartPeak». **Sin dato:** `—` + «Lee la pulsera».
+- **Privacidad:** las cifras se marcan como sensibles para que iOS pueda ocultarlas con el móvil bloqueado.
+- **Pendiente de elegir** entre las propuestas de la maqueta (A–F). Ninguno está programado.

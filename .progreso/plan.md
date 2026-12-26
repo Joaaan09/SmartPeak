@@ -101,9 +101,15 @@ sube al servidor cuando hay conexión; sin cobertura enseña lo leído en local.
 gratis con SideStore (caduca a los 7 días y se renueva sola). No se usa el Mac del trabajo del usuario.
 
 - [x] Compilar sin Mac: GitHub Actions con macOS (gratis: el repo es público). **Nada de datos reales en código, tests ni logs de Actions**
-- [ ] **Prueba de la cadena, lo primero**: app mínima que conecta, lee la VFC y se instala con SideStore. Si falla, se replantea todo.
-  Compila en la nube con las pruebas en verde (19/12); falta instalarla y compararla con KSIX Ring
+- [x] **Prueba de la cadena, lo primero**: app mínima que conecta, lee la VFC y se instala con SideStore. Si falla, se replantea todo.
+  Instalada con iloader (sin SideStore), leyendo la pulsera y cuadrando con KSIX Ring (25/12)
+- [ ] Leer también SpO₂, estrés, temperatura y pasos — programado y probado (25/12); falta compilar y verlo en el iPhone
+- [ ] Esos cuatro en las tarjetas de `Hoy` — hecho (25/12), falta compilar y verlo; aún sin vista de detalle
+- [ ] Renovación sin cable (SideStore), si compensa
 - [ ] Widget mínimo con firma gratis (necesita compartir datos app–widget)
 - [ ] Lectura en segundo plano: comprobar qué permite iOS de verdad
-- [ ] Endpoint de ingesta de la pulsera (zona delicada): token de sync, idempotente, sin pisar lo manual
-- [ ] Pantallas nativas contra DESIGN.md
+- [ ] Endpoint de ingesta de la pulsera (zona delicada): token de sync, idempotente, sin pisar lo manual.
+  La VFC que puntúa es la media de la ventana de sueño, no la del día; el sueño total va sin los minutos despierto
+- [ ] Pantallas nativas contra DESIGN.md §15 — escritas (25/12); falta compilarlas y verlas en el iPhone
+- [ ] Elegir widgets (`mockup-ios.html`, A–F) y programarlos; probar antes que iloader firma la extensión y los datos compartidos
+- [ ] Mensajes de la lectura: `Today/BandStatus.swift` repite los de `BandView.swift`; unificar al cerrar las métricas nuevas

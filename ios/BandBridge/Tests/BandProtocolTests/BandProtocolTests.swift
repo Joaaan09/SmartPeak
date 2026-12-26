@@ -135,7 +135,7 @@ final class BandProtocolTests: XCTestCase {
         var session = try sessionAtSleep()
         XCTAssertEqual(try session.receive(Array(sleepReply[0..<4]), on: .large), .waiting)
         XCTAssertEqual(try session.receive(Array(sleepReply[4..<20]), on: .large), .waiting)
-        XCTAssertEqual(try session.receive(Array(sleepReply[20...]), on: .large), .finished)
+        XCTAssertEqual(try session.receive(Array(sleepReply[20...]), on: .large), .next)
         let night = try XCTUnwrap(session.snapshot.sleep)
         XCTAssertEqual(night.day, date(10))
         XCTAssertEqual(night.start, 60)
@@ -145,7 +145,7 @@ final class BandProtocolTests: XCTestCase {
         XCTAssertEqual(night.minutes(in: .deep), 120)
         XCTAssertEqual(night.minutes(in: .rem), 60)
         XCTAssertEqual(night.minutes(in: .awake), 0)
-        XCTAssertNil(session.request)
+        XCTAssertEqual(session.request, .stress)
     }
 
     func testNightThatStartsBeforeMidnight() throws {
@@ -172,6 +172,197 @@ final class BandProtocolTests: XCTestCase {
     func testCRCReferenceVector() {
         // Vector publicado de CRC-16/MODBUS.
         XCTAssertEqual(crc16(Array("123456789".utf8)), 0x4B37)
+    }
+
+    // MARK: Estrés
+
+    private func sessionAtStress() throws -> ReadingSession {
+        var session = try sessionAtSleep()
+        XCTAssertEqual(try session.receive(sleepReply, on: .large), .next)
+        return session
+    }
+
+    private func sessionAtSteps() throws -> ReadingSession {
+        var session = try sessionAtStress()
+        XCTAssertEqual(try session.receive(packet([0x37, 0xFF]), on: .small), .next)
+        return session
+    }
+
+    private func sessionAtSpO2() throws -> ReadingSession {
+        var session = try sessionAtSteps()
+        for _ in 0...6 { _ = try session.receive(packet([0x43, 0xFF]), on: .small) }
+        return session
+    }
+
+    private func sessionAtTemperature() throws -> ReadingSession {
+        var session = try sessionAtSpO2()
+        XCTAssertEqual(session.skipStep(), .next)
+        return session
+    }
+
+    func testNewRequestBytes() {
+        XCTAssertEqual(BandRequest.stress.bytes, [0x37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x37])
+        // 0x43 + 2 + 0x0F + 0x5F + 0x01 = 0xB4
+        XCTAssertEqual(BandRequest.activity(daysAgo: 2).bytes, [0x43, 2, 0x0F, 0, 0x5F, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xB4])
+        // Los CRC (0x807E y 0x813E) se calcularon aparte, en Python.
+        XCTAssertEqual(BandRequest.spo2.bytes, [0xBC, 0x2A, 1, 0, 0x7E, 0x80, 0x01])
+        XCTAssertEqual(BandRequest.temperature.bytes, [0xBC, 0x25, 1, 0, 0x3E, 0x81, 0x02])
+    }
+
+    func testStressSeriesIsToday() throws {
+        var session = try sessionAtStress()
+        _ = try session.receive(packet([0x37, 0, 3, 30]), on: .small)
+        // Paquete 1: el byte 2 no es un valor. Primero (00:00) = 25.
+        _ = try session.receive(packet([0x37, 1, 0, 25]), on: .small)
+        // Paquete 2: primero (06:00) = 40.
+        XCTAssertEqual(try session.receive(packet([0x37, 2, 40]), on: .small), .next)
+        XCTAssertEqual(session.snapshot.stress, DaySeries(day: date(10), samples: [
+            MinuteSample(minute: 0, value: 25), MinuteSample(minute: 360, value: 40),
+        ]))
+        XCTAssertEqual(session.request, .activity(daysAgo: 0))
+    }
+
+    // MARK: Pasos
+
+    func testStepsAddUpTheDay() throws {
+        var session = try sessionAtSteps()
+        XCTAssertEqual(try session.receive(packet([0x43, 0xF0, 2, 1]), on: .small), .waiting)
+        // Cuarto de hora 32 (08:00), paquete 0 de 2. Pasos 0x012C = 300; calorías y distancia son otros números.
+        XCTAssertEqual(try session.receive(packet([0x43, 0x30, 0x01, 0x10, 32, 0, 2, 9, 0, 0x2C, 0x01, 7, 0]), on: .small), .waiting)
+        // Cuarto de hora 40 (10:00): 45 pasos.
+        XCTAssertEqual(try session.receive(packet([0x43, 0x30, 0x01, 0x10, 40, 1, 2, 9, 0, 45, 0, 7, 0]), on: .small), .next)
+        XCTAssertEqual(session.snapshot.steps, DaySeries(day: date(10), samples: [
+            MinuteSample(minute: 480, value: 300), MinuteSample(minute: 600, value: 45),
+        ]))
+        XCTAssertEqual(session.snapshot.steps?.total, 345)
+        XCTAssertEqual(session.request, .spo2)
+    }
+
+    func testStepsFallBackToYesterdayAndDetectALostPacket() throws {
+        var session = try sessionAtSteps()
+        _ = try session.receive(packet([0x43, 0xFF]), on: .small)
+        XCTAssertEqual(session.request, .activity(daysAgo: 1))
+        _ = try session.receive(packet([0x43, 0xF0, 3, 1]), on: .small)
+        XCTAssertThrowsError(try session.receive(packet([0x43, 0x30, 0x01, 0x09, 40, 1, 3]), on: .small)) {
+            XCTAssertEqual($0 as? BandError, .missingPacket)
+        }
+    }
+
+    // MARK: SpO₂
+
+    private func crc(_ bytes: [UInt8]) -> [UInt8] {
+        let value = crc16(bytes)
+        return [UInt8(value & 0xFF), UInt8(value >> 8)]
+    }
+
+    /// Respuesta larga. El CRC se comprueba aparte con su vector publicado.
+    private func reply(_ type: UInt8, _ content: [UInt8]) -> [UInt8] {
+        [0xBC, type, UInt8(content.count), 0] + crc(content) + content
+    }
+
+    /// Bloque de un día: los pares van a partir de las 00:00 y el resto queda sin medida.
+    private func spo2Day(_ daysAgo: UInt8, _ pairs: [UInt8]) -> [UInt8] {
+        [daysAgo] + pairs + [UInt8](repeating: 0, count: 48 - pairs.count)
+    }
+
+    func testSpO2KeepsTodayWithBothValuesOfEachHour() throws {
+        var session = try sessionAtSpO2()
+        let data = reply(0x2A, spo2Day(1, [90, 90]) + spo2Day(0, [97, 99, 0, 0, 95, 95]))
+        XCTAssertEqual(try session.receive(Array(data[0..<20]), on: .large), .waiting)
+        XCTAssertEqual(try session.receive(Array(data[20...]), on: .large), .next)
+        XCTAssertEqual(session.snapshot.spo2, DaySeries(day: date(10), samples: [
+            MinuteSample(minute: 0, value: 97), MinuteSample(minute: 0, value: 99),
+            MinuteSample(minute: 120, value: 95), MinuteSample(minute: 120, value: 95),
+        ]))
+        XCTAssertEqual(session.snapshot.spo2?.minimum, 95)
+        XCTAssertEqual(session.snapshot.spo2?.maximum, 99)
+        XCTAssertEqual(session.snapshot.spo2?.average, 97) // 386 / 4 = 96,5
+        XCTAssertEqual(session.request, .temperature)
+    }
+
+    func testSpO2FallsBackToYesterday() throws {
+        var session = try sessionAtSpO2()
+        _ = try session.receive(reply(0x2A, spo2Day(1, [96, 96]) + spo2Day(0, [])), on: .large)
+        XCTAssertEqual(session.snapshot.spo2?.day, date(9))
+    }
+
+    func testReplyOfAnotherTypeIsIgnored() throws {
+        var session = try sessionAtSpO2()
+        XCTAssertEqual(try session.receive(sleepReply, on: .large), .waiting)
+        XCTAssertEqual(try session.receive(reply(0x2A, spo2Day(0, [98, 98])), on: .large), .next)
+    }
+
+    func testBrokenSpO2IsRejected() throws {
+        var session = try sessionAtSpO2()
+        var corrupt = reply(0x2A, spo2Day(0, [98, 98]))
+        corrupt[7] ^= 0x01
+        XCTAssertThrowsError(try session.receive(corrupt, on: .large)) { XCTAssertEqual($0 as? BandError, .badChecksum) }
+        XCTAssertThrowsError(try decodeSpO2([0, 98, 98])) { XCTAssertEqual($0 as? BandError, .malformed) }
+    }
+
+    // MARK: Temperatura
+
+    func testTemperatureArrivesDayByDayInTenths() throws {
+        var session = try sessionAtTemperature()
+        XCTAssertEqual(try session.receive(reply(0x25, [1, 30, 160]), on: .large), .waiting)
+        XCTAssertEqual(session.snapshot.temperature?.day, date(9))
+        // 165 → 36,5 °C a las 00:00; 0 es «sin medida»; 172 → 37,2 °C a la 01:00.
+        XCTAssertEqual(try session.receive(reply(0x25, [0, 30, 165, 0, 172]), on: .large), .finished)
+        XCTAssertEqual(session.snapshot.temperature, DaySeries(day: date(10), samples: [
+            MinuteSample(minute: 0, value: 365), MinuteSample(minute: 60, value: 372),
+        ]))
+        XCTAssertNil(session.request)
+    }
+
+    func testEmptyTodayKeepsYesterdayTemperature() throws {
+        var session = try sessionAtTemperature()
+        _ = try session.receive(reply(0x25, [1, 30, 160]), on: .large)
+        XCTAssertEqual(try session.receive(reply(0x25, [0, 30, 0, 0]), on: .large), .finished)
+        XCTAssertEqual(session.snapshot.temperature?.day, date(9))
+    }
+
+    func testTruncatedTemperatureIsRejected() {
+        XCTAssertThrowsError(try decodeTemperature([0])) { XCTAssertEqual($0 as? BandError, .malformed) }
+    }
+
+    // MARK: Lo que no responde
+
+    func testRequiredStepsCannotBeSkipped() throws {
+        var session = try sessionAtSleep()
+        XCTAssertNil(session.skipStep())
+        XCTAssertNil(session.finishEarly())
+        XCTAssertEqual(session.request, .sleep)
+    }
+
+    func testSkippedMetricIsReportedAndTheReadingGoesOn() throws {
+        var session = try sessionAtStress()
+        XCTAssertEqual(session.skipStep(), .next)
+        XCTAssertEqual(session.request, .activity(daysAgo: 0))
+        XCTAssertEqual(session.snapshot.unread, [.stress])
+    }
+
+    func testFinishEarlyKeepsWhatWasRead() throws {
+        var session = try sessionAtSteps()
+        let snapshot = try XCTUnwrap(session.finishEarly())
+        XCTAssertEqual(snapshot.battery, 80)
+        XCTAssertNotNil(snapshot.sleep)
+        XCTAssertEqual(snapshot.unread, [.steps, .spo2, .temperature])
+        XCTAssertNil(session.request)
+    }
+
+    func testPartialTemperatureIsNotReportedAsUnread() throws {
+        var session = try sessionAtTemperature()
+        _ = try session.receive(reply(0x25, [1, 30, 160]), on: .large)
+        XCTAssertEqual(session.skipStep(), .finished)
+        XCTAssertEqual(session.snapshot.unread, [.spo2])
+    }
+
+    func testSavedReadingWithoutTheNewFieldsStillOpens() throws {
+        let saved = Data(#"{"readAt":0,"battery":50}"#.utf8)
+        let snapshot = try JSONDecoder().decode(BandSnapshot.self, from: saved)
+        XCTAssertEqual(snapshot.battery, 50)
+        XCTAssertNil(snapshot.steps)
+        XCTAssertNil(snapshot.unread)
     }
 
     // MARK: Cortes y ruido

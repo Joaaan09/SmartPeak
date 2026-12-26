@@ -4,6 +4,21 @@
 
 ---
 
+### 2026-12-25 · Pantallas de iPhone nativas, con la web como referencia
+
+- **Por qué:** decisión del usuario: nativas; de la web se reutiliza el diseño, no el código. Lo que se enseña se calcula en `ios/TodayKit`
+  (sin interfaz, se prueba en Linux con la imagen `swift:6.0`) para que lo compartan app y widgets. Sueño como tarjeta grande hasta
+  que la app reciba la Preparación del servidor. **Descartado:** la web dentro de un WebView o empaquetada en la app.
+
+---
+
+### 2026-12-25 · Primera instalación por cable con iloader, sin SideStore
+
+- **Por qué:** para probar la cadena basta importar el `.ipa` en iloader desde el portátil Linux; no hace falta VPN. Caduca a los 7 días y se
+  reinstala por cable. SideStore queda para después, si compensa. El plan B de abajo (AltStore por wifi) no vale desde Linux: AltServer oficial solo es Mac/Windows.
+
+---
+
 ### 2026-12-19 · App nativa de iPhone que lee la pulsera por Bluetooth (BandBridge)
 
 - **Por qué:** KSIX Ring no pasa a Salud la VFC, el estrés, el SpO₂ ni la temperatura, y el usuario quiere verlos fuera de casa y con widgets.

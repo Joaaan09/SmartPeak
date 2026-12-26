@@ -127,4 +127,10 @@ El aparato es la **pulsera KSIX Vitalis Go** (sin pantalla; app KSIX Ring), no u
   `bc 27` sueño · `bc 2a` SpO₂ · `bc 25` temperatura (las `bc` llevan CRC-16/MODBUS). No enviar a ciegas: `08` apaga y `ff` borra de fábrica.
 - **Límites vistos:** acepta una conexión a la vez (hay que apagar el Bluetooth del iPhone), se anuncia de forma intermitente y
   conectar puede tardar ~30 s: margen de 120 s, no de 30 (cortaba antes de tiempo). Conectada, todo se lee en 15 s. Con la batería agotada hay hueco de datos.
-- **Sin confirmar:** histórico de SpO₂ y temperatura de días anteriores (solo se ha visto el de hoy).
+- **Formatos confirmados con respuestas reales (25/12),** ya en `ios/BandBridge`:
+  estrés `37`: solo hoy, cada 30 min, valores desde el byte 3 del paquete 1 (como la VFC). Pasos `43 <día> 0f 00 5f 01`: cabecera `f0` y un
+  paquete por tramo (byte 4 cuarto de hora, 5 índice, 6 total, 9-10 pasos). SpO₂ `bc 2a` + días atrás: `01` trae ayer y hoy, bloques de
+  49 bytes (día + 24 pares en %); con `ff` no contesta. Temperatura `bc 25` + `02`: una respuesta por día (día, minutos, valores = (°C−20)×10).
+- **Desde Linux:** BlueZ (`bleak`) conecta pero no ve los canales y corta. Funciona un socket L2CAP ATT directo (CID 4, dirección pública),
+  escribiendo en los manejadores `0x0088`/`0x008e` y activando avisos en `0x008b`/`0x0091` (los da `gatttool --characteristics`).
+- **Sin confirmar:** cuántos días de SpO₂ guarda (solo se han pedido dos).

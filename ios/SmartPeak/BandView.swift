@@ -14,12 +14,27 @@ struct BandView: View {
                     .accessibilityAddTraits(.isHeader)
                 bandCard
                 SeriesCard(title: "VFC", unit: "ms", color: .spHRV, series: model.snapshot?.hrv, showsHours: true)
-                SeriesCard(title: "Pulso", unit: "lpm", color: .spHeartRate, series: model.snapshot?.heartRate, showsHours: false)
+                SeriesCard(title: "Pulso", unit: "lpm", color: .spHeartRate, series: model.snapshot?.heartRate)
                 SleepCard(night: model.snapshot?.sleep)
+                StepsCard(series: model.snapshot?.steps, unread: isUnread(.steps))
+                SeriesCard(title: "SpO₂", unit: "%", color: .spText, series: model.snapshot?.spo2, unread: isUnread(.spo2))
+                SeriesCard(
+                    title: "Temperatura", unit: "°C", color: .spText, series: model.snapshot?.temperature,
+                    unread: isUnread(.temperature), format: Format.degrees
+                )
+                SeriesCard(title: "Estrés", unit: "", color: .spText, series: model.snapshot?.stress, unread: isUnread(.stress))
             }
             .padding(18)
         }
         .background(Color.spBackground.ignoresSafeArea())
+        // Fondo opaco bajo la hora y la batería: sin él, el contenido se ve pasar por detrás.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(Color.spBackground)
+        }
+    }
+
+    private func isUnread(_ metric: BandMetric) -> Bool {
+        model.snapshot?.unread?.contains(metric) ?? false
     }
 
     private var bandCard: some View {
@@ -61,7 +76,7 @@ struct BandView: View {
         case .searching: return "Buscando la pulsera… Puede tardar hasta dos minutos."
         case .connecting: return "Conectando…"
         case .reading: return "Leyendo los datos…"
-        case .finished: return "Lectura completa."
+        case .finished: return model.snapshot?.unread == nil ? "Lectura completa." : "Lectura hecha, pero falta algún dato."
         case .failed(let failure): return message(for: failure)
         }
     }
@@ -83,14 +98,16 @@ private struct SeriesCard: View {
     let unit: String
     let color: Color
     let series: DaySeries?
-    let showsHours: Bool
+    var showsHours = false
+    var unread = false
+    var format: (Int) -> String = { "\($0)" }
 
     var body: some View {
         Card {
             Eyebrow(title)
             if let series, let average = series.average, let minimum = series.minimum, let maximum = series.maximum {
-                Figure(value: "\(average)", unit: unit, color: color)
-                Text("Media del \(series.day.formatted(Format.day)) · mín \(minimum) · máx \(maximum)")
+                Figure(value: format(average), unit: unit.isEmpty ? nil : unit, color: color)
+                Text("Media del \(series.day.formatted(Format.day)) · mín \(format(minimum)) · máx \(format(maximum))")
                     .font(.spCaption)
                     .foregroundStyle(Color.spTextMuted)
                 if showsHours {
@@ -103,7 +120,26 @@ private struct SeriesCard: View {
                     }
                 }
             } else {
-                NoData()
+                NoData(unread: unread)
+            }
+        }
+    }
+}
+
+private struct StepsCard: View {
+    let series: DaySeries?
+    let unread: Bool
+
+    var body: some View {
+        Card {
+            Eyebrow("Pasos")
+            if let series {
+                Figure(value: series.total.formatted(Format.count), unit: nil, color: .spSteps)
+                Text("Total del \(series.day.formatted(Format.day))")
+                    .font(.spCaption)
+                    .foregroundStyle(Color.spTextMuted)
+            } else {
+                NoData(unread: unread)
             }
         }
     }
@@ -162,10 +198,12 @@ private struct Figure: View {
 }
 
 private struct NoData: View {
+    var unread = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("—").font(.spFigure).foregroundStyle(Color.spTextFaint).accessibilityHidden(true)
-            Text("sin dato").font(.spCaption).foregroundStyle(Color.spTextMuted)
+            Text(unread ? "no se ha podido leer" : "sin dato").font(.spCaption).foregroundStyle(Color.spTextMuted)
         }
     }
 }
@@ -174,6 +212,12 @@ private enum Format {
     private static let spanish = Locale(identifier: "es_ES")
     static let day = Date.FormatStyle(locale: spanish).day().month(.abbreviated)
     static let dateTime = Date.FormatStyle(locale: spanish).day().month(.abbreviated).hour().minute()
+    static let count = IntegerFormatStyle<Int>(locale: spanish)
+
+    /// De décimas de grado a «36,5».
+    static func degrees(_ tenths: Int) -> String {
+        (Double(tenths) / 10).formatted(.number.precision(.fractionLength(1)).locale(spanish))
+    }
 
     static func clock(_ minute: Int) -> String {
         String(format: "%02d:%02d", minute / 60 % 24, minute % 60)

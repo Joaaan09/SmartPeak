@@ -255,6 +255,7 @@ aquí, en su tema, con la fecha. Las del servidor están en [server/CLAUDE.md](s
 - Un flujo de UI con efectos se prueba en navegador: el análisis estático no ve StrictMode (2026-06-28).
 - Un test que repite la fórmula del código no prueba nada: el valor esperado se calcula a mano (2026-06-30).
 - Comprueba que `typecheck` cubre la carpeta nueva; `scripts/` estuvo fuera sin avisar (2026-06-29).
+- En una mutación, tras restaurar el archivo haz `touch`: con la fecha antigua no se recompila y la mutación se arrastra (2026-12-25).
 
 **UI móvil**
 - Nada de `setPointerCapture` en las gráficas: secuestra el scroll vertical; basta `touch-action: pan-y` (2026-06-30).

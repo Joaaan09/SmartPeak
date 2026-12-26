@@ -14,9 +14,19 @@ public enum BandRequest: Equatable {
     /// `localMidnight`: medianoche del día pedido, en segundos, contada con la hora local como si fuera UTC.
     case heartRate(localMidnight: UInt32)
     case sleep
+    /// Solo hay el de hoy.
+    case stress
+    case activity(daysAgo: UInt8)
+    /// Ayer y hoy, en una sola respuesta.
+    case spo2
+    /// Los tres últimos días, en una respuesta por día.
+    case temperature
 
     public var channel: BandChannel {
-        self == .sleep ? .large : .small
+        switch self {
+        case .sleep, .spo2, .temperature: return .large
+        case .battery, .hrv, .heartRate, .stress, .activity: return .small
+        }
     }
 
     public var bytes: [UInt8] {
@@ -29,8 +39,22 @@ public enum BandRequest: Equatable {
             let littleEndian = (0..<4).map { UInt8(truncatingIfNeeded: midnight >> (8 * UInt32($0))) }
             return Self.smallPacket([Command.heartRate] + littleEndian)
         case .sleep:
-            return [Command.large, Command.sleepType, 0x01, 0x00, 0xFF, 0x00, 0xFF]
+            return Self.largePacket(Command.sleepType, [0xFF])
+        case .stress:
+            return Self.smallPacket([Command.stress])
+        case .activity(let daysAgo):
+            return Self.smallPacket([Command.activity, daysAgo, 0x0F, 0x00, 0x5F, 0x01])
+        case .spo2:
+            return Self.largePacket(Command.spo2Type, [0x01])
+        case .temperature:
+            return Self.largePacket(Command.temperatureType, [0x02])
         }
+    }
+
+    /// `BC`, tipo, longitud (2), CRC del contenido (2) y contenido.
+    static func largePacket(_ type: UInt8, _ content: [UInt8]) -> [UInt8] {
+        let crc = crc16(content)
+        return [Command.large, type, UInt8(content.count), 0x00, UInt8(truncatingIfNeeded: crc), UInt8(truncatingIfNeeded: crc >> 8)] + content
     }
 
     /// 15 bytes de contenido (relleno con ceros) y, en el último, la suma de todos.
@@ -48,8 +72,12 @@ enum Command {
     static let battery: UInt8 = 0x03
     static let heartRate: UInt8 = 0x15
     static let hrv: UInt8 = 0x39
+    static let stress: UInt8 = 0x37
+    static let activity: UInt8 = 0x43
     static let large: UInt8 = 0xBC
+    static let temperatureType: UInt8 = 0x25
     static let sleepType: UInt8 = 0x27
+    static let spo2Type: UInt8 = 0x2A
 }
 
 public enum BandError: Error, Equatable {

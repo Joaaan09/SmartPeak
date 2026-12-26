@@ -4,6 +4,27 @@
 
 ---
 
+2026-12-25 (**Las cuatro métricas nuevas en `Hoy`**) — Tarjetas de pasos (anillo, meta 10 000), SpO₂, temperatura y estrés (tinta, sin semáforo); «no se pudo leer» distinto de «sin dato». Sin detalle.
+Archivos: `ios/TodayKit/`, `ios/SmartPeak/Today/`, DESIGN.md §15, `mockup-ios.html`. Verificado: 16 tests y 14 mutaciones (Docker `swift:6.0`) y sintaxis. **Sin compilar la app.** Modo: Directo.
+
+---
+
+2026-12-25 (**SpO₂, estrés, temperatura y pasos en BandBridge**) — Formatos sacados de respuestas reales leídas desde el portátil (solo lecturas); una métrica nueva que
+no responde ya no tumba la lectura. Archivos: `ios/BandBridge/`, `BandView.swift`, `ios.yml` (5 mutaciones más y `touch` al restaurar).
+Verificado: 30 pruebas y 9 mutaciones (Docker `swift:6.0`), y las respuestas reales pasadas por el código cuadran con KSIX Ring. **App sin compilar.** Modo: Directo.
+
+---
+
+2026-12-25 (**Pantallas nativas y diseño de widgets**) — 4 pestañas y detalles en SwiftUI (`ios/SmartPeak/`), paquete `ios/TodayKit`, maqueta `mockup-ios.html` y DESIGN.md §15.
+Verificado: 11 tests de TodayKit y 7 mutaciones detectadas (Docker `swift:6.0`); sintaxis de SwiftUI; maqueta vista en Chrome a 375 y 1280px. **Las pantallas, sin compilar ni ver.** Modo: Directo.
+
+---
+
+2026-12-25 (**App instalada en el iPhone**) — `.ipa` del workflow instalado por cable desde Linux con iloader v2.4.5 (SHA-256 comprobado), sin SideStore.
+Verificado con capturas del usuario: conecta y lee batería, VFC, pulso y sueño. El usuario lo comparó con KSIX Ring y cuadra. 2 bugs menores de la app en `bugs.md`. Modo: Directo.
+
+---
+
 2026-12-19 (**App mínima de iPhone con BandBridge**) — Escrita `ios/`: paquete BandBridge (protocolo + CoreBluetooth, solo lecturas), app SwiftUI de una pantalla (batería, VFC, pulso, sueño, última lectura guardada) y workflow `ios.yml` (pruebas, 4 mutaciones, `.ipa` sin firmar).
 Verificado: CRC contra la lectura real, colores iguales a `tokens.css`, y workflow en verde a la primera (pruebas, 4 mutaciones detectadas, `.ipa` generado). **Sin probar en el iPhone**: falta instalarla con SideStore (con WireGuard: LocalDevVPN ya no está en la App Store). Modo: Directo.
 
