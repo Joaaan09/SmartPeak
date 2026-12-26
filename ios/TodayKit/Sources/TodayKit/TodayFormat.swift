@@ -26,6 +26,12 @@ public enum TodayFormat {
         return "\(value / 1000).\(String(repeating: "0", count: 3 - rest.count))\(rest)"
     }
 
+    /// La meta de pasos en corto: «10 k», «7,5 k».
+    public static func goal(_ steps: Int) -> String {
+        let tenths = steps / 100
+        return tenths % 10 == 0 ? "\(tenths / 10) k" : "\(tenths / 10),\(tenths % 10) k"
+    }
+
     /// El pie de una tarjeta: «media · hoy», o por qué no hay cifra.
     public static func caption(_ kind: String, day: Date?, unread: Bool, now: Date, calendar: Calendar = .current) -> String {
         if let day { return "\(kind) · \(self.day(day, now: now, calendar: calendar))" }

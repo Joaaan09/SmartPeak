@@ -14,11 +14,11 @@ public struct TodaySummary {
     /// Lo que no se ha podido leer, que no es lo mismo que no tener dato.
     public let unread: [BandMetric]
 
-    public init(snapshot: BandSnapshot?) {
+    public init(snapshot: BandSnapshot?, stepsGoal: Int = StepsGoal.standard) {
         sleep = snapshot?.sleep.flatMap(SleepSummary.init)
         heartRate = snapshot?.heartRate.flatMap(SeriesSummary.init)
         hrv = snapshot?.hrv.flatMap(SeriesSummary.init)
-        steps = snapshot?.steps.flatMap(StepsSummary.init)
+        steps = snapshot?.steps.flatMap { StepsSummary(series: $0, goal: stepsGoal) }
         spo2 = snapshot?.spo2.flatMap(SeriesSummary.init)
         temperature = snapshot?.temperature.flatMap(SeriesSummary.init)
         stress = snapshot?.stress.flatMap(SeriesSummary.init)
@@ -27,20 +27,20 @@ public struct TodaySummary {
 }
 
 public struct StepsSummary: Equatable {
-    public static let goal = 10_000
-
     public let day: Date
     public let total: Int
+    public let goal: Int
 
-    public init?(series: DaySeries) {
+    public init?(series: DaySeries, goal: Int = StepsGoal.standard) {
         guard !series.samples.isEmpty else { return nil }
+        self.goal = goal
         day = series.day
         total = series.total
     }
 
     /// De 0 a 1: lo que llena el anillo.
     public var goalProgress: Double {
-        min(Double(total) / Double(Self.goal), 1)
+        min(Double(total) / Double(goal), 1)
     }
 }
 

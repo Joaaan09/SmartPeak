@@ -24,7 +24,7 @@ struct TodayView: View {
     }
 
     private func content(now: Date) -> some View {
-        let today = TodaySummary(snapshot: model.snapshot)
+        let today = TodaySummary(snapshot: model.snapshot, stepsGoal: model.stepsGoal)
         return ScreenScroll {
             TabHeader(tab: "Hoy")
             SyncRow(model: model, now: now)

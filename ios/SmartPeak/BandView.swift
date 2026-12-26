@@ -76,7 +76,9 @@ struct BandView: View {
         case .searching: return "Buscando la pulsera… Puede tardar hasta dos minutos."
         case .connecting: return "Conectando…"
         case .reading: return "Leyendo los datos…"
-        case .finished: return model.snapshot?.unread == nil ? "Lectura completa." : "Lectura hecha, pero falta algún dato."
+        case .finished(let reading):
+            if reading.clockMismatch == true { return BandStatus.clockMismatch }
+            return model.snapshot?.unread == nil ? "Lectura completa." : "Lectura hecha, pero falta algún dato."
         case .failed(let failure): return message(for: failure)
         }
     }

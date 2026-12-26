@@ -18,10 +18,15 @@ enum BandStatus {
         switch state {
         case .searching: return "Buscando la pulsera… Puede tardar hasta dos minutos."
         case .failed(let failure): return message(for: failure)
-        case .finished(let reading): return reading.unread == nil ? nil : "Lectura hecha, pero falta algún dato."
+        case .finished(let reading):
+            if reading.clockMismatch == true { return clockMismatch }
+            return reading.unread == nil ? nil : "Lectura hecha, pero falta algún dato."
         case .idle, .connecting, .reading: return nil
         }
     }
+
+    static let clockMismatch = "La fecha de la pulsera no coincide con la del móvil y no se ha leído. "
+        + "Si se repite, abre KSIX Ring una vez para ponerla en hora."
 
     private static func message(for failure: BandClient.Failure) -> String {
         switch failure {

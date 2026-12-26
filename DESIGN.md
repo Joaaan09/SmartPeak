@@ -632,6 +632,7 @@ Maqueta: [mockup-ios.html](mockup-ios.html). Aquí solo lo que cambia respecto a
 - **Anillo solo si hay meta** (sueño 8 h; pasos 10 000). Sin meta (FC reposo, VFC), la tarjeta lleva la **línea del día**
   con sus datos reales, no un anillo arbitrario.
 - **El sueño se cuenta sin los minutos despierto.**
+- **`Perfil` (2026-12-26):** «N días guardados», interruptor **«Seguir conectada a la pulsera»** y meta de pasos con botones − / +, como controles del sistema y en tinta.
 - **Con detalle:** Sueño, FC reposo y VFC. Pasos, SpO₂, temperatura y estrés son tarjetas sin detalle (no se pulsan).
 - **SpO₂** trae dos valores por hora: la línea pasa por el medio. **Estrés** en tinta y sin semáforo (puede no ser una medida real).
 - **No leído ≠ sin dato:** el pie dice «no se pudo leer».

@@ -4,6 +4,20 @@
 
 ---
 
+### 2026-12-26 · Se sigue compilando en GitHub Actions; xtool descartado
+
+- **Por qué:** decisión del usuario: las descargas de Swift y Xcode iban demasiado lentas. Para no sufrir la cola de Macs, el diseño se cierra en la
+  maqueta HTML y se compila por bloques. Si se retoma xtool: su primer inicio de sesión gratuito revoca los certificados de ese Apple ID.
+
+---
+
+### 2026-12-26 · Sin IA: el análisis y el entrenador van por reglas
+
+- **Por qué:** decisión del usuario. Todo lo previsto se calcula con medias, rango propio y reglas; funciona en el móvil sin conexión, no cuesta
+  y se explica. Se descarta por ahora la IA (preguntas libres, resúmenes). Si vuelve, será una capa encima de las reglas y bajo CLAUDE.md §4.
+
+---
+
 ### 2026-12-25 · Pantallas de iPhone nativas, con la web como referencia
 
 - **Por qué:** decisión del usuario: nativas; de la web se reutiliza el diseño, no el código. Lo que se enseña se calcula en `ios/TodayKit`

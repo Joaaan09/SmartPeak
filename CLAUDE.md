@@ -51,6 +51,8 @@ Uso mayoritario: **móvil** (el usuario sincroniza desde un Atajo de iOS).
 
 ## 3. Roles de IA (valor diferencial)
 
+> **2026-12-26: sin IA por ahora.** El análisis y el entrenador van por reglas; los roles se aplican en ellas (`.progreso/decisiones.md`).
+
 La IA (modelo **por decidir**) adapta sus conclusiones al rol configurado en el perfil.
 Los enfoques exactos de cada rol **se definirán más adelante**:
 

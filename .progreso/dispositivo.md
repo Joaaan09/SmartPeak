@@ -133,4 +133,5 @@ El aparato es la **pulsera KSIX Vitalis Go** (sin pantalla; app KSIX Ring), no u
   49 bytes (día + 24 pares en %); con `ff` no contesta. Temperatura `bc 25` + `02`: una respuesta por día (día, minutos, valores = (°C−20)×10).
 - **Desde Linux:** BlueZ (`bleak`) conecta pero no ve los canales y corta. Funciona un socket L2CAP ATT directo (CID 4, dirección pública),
   escribiendo en los manejadores `0x0088`/`0x008e` y activando avisos en `0x008b`/`0x0091` (los da `gatttool --characteristics`).
-- **Sin confirmar:** cuántos días de SpO₂ guarda (solo se han pedido dos).
+- **Cuánto guarda (26/12, comprobado):** VFC, FC, pasos, sueño y temperatura, **7 días** (temperatura pidiendo `06`); SpO₂, **2** (con `02` o más no
+  contesta); estrés, solo hoy. El sueño de 7 noches solo llega desde Linux si se negocia MTU 247 (iOS lo hace solo).

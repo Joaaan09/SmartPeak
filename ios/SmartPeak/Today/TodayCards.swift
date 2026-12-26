@@ -110,7 +110,7 @@ struct StepsGoalCard: View {
         MetricCard(
             label: "Pasos",
             value: steps.map { TodayFormat.count($0.total) },
-            caption: TodayFormat.caption("meta 10 k", day: steps?.day, unread: unread, now: now),
+            caption: TodayFormat.caption("meta \(TodayFormat.goal(steps?.goal ?? StepsGoal.standard))", day: steps?.day, unread: unread, now: now),
             isToday: steps.map { TodayFormat.isToday($0.day, now: now) } ?? false
         ) {
             if let steps {

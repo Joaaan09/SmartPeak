@@ -5,6 +5,8 @@ import Foundation
 struct SeriesCollector {
     /// Dónde empiezan los valores en el paquete 1 (en los siguientes, siempre en el byte 2).
     let firstValueIndex: Int
+    /// El día pedido, tal como lo repite el paquete 1 a partir del byte 2. Vacío si la serie no lo trae.
+    var dayMark: [UInt8] = []
     private var total: Int?
     private var interval = 0
     private var nextIndex = 1
@@ -29,6 +31,11 @@ struct SeriesCollector {
         // Sin cabecera es un resto de una petición anterior.
         guard let total else { return nil }
         guard index == nextIndex else { throw BandError.missingPacket }
+        // Una respuesta rezagada de otro día se descarta entera: guardarla pisaría el día pedido.
+        if index == 1, Array(packet[2..<(2 + dayMark.count)]) != dayMark {
+            self.total = nil
+            return nil
+        }
         values += packet[(index == 1 ? firstValueIndex : 2)..<15]
         nextIndex += 1
         guard index == total - 1 else { return nil }
@@ -41,6 +48,8 @@ struct SeriesCollector {
 
 /// Une los paquetes de la actividad de un día: una cabecera (`F0`) y un paquete por tramo, con sus pasos.
 struct ActivityCollector {
+    /// Fecha que traen los tramos (año, mes y día en BCD), según el reloj de la pulsera. `nil` si no hay ninguno.
+    private(set) var date: [UInt8]?
     private var started = false
     private var nextIndex = 0
     private var samples: [MinuteSample] = []
@@ -52,14 +61,17 @@ struct ActivityCollector {
             started = true
             nextIndex = 0
             samples = []
-            return nil
+            date = nil
+            // El byte 2 es cuántos tramos vienen.
+            return packet[2] == 0 ? [] : nil
         }
         // Sin cabecera es un resto de una petición anterior.
         guard started else { return nil }
-        // Byte 4: cuarto de hora del día. Byte 5: número de paquete. Byte 6: cuántos son. Bytes 9 y 10: pasos.
+        // Bytes 1-3: fecha. Byte 4: cuarto de hora del día. Byte 5: número de paquete. Byte 6: cuántos son. Bytes 9 y 10: pasos.
         let index = Int(packet[5])
         guard index == nextIndex else { throw BandError.missingPacket }
         nextIndex += 1
+        date = Array(packet[1...3])
         let minute = Int(packet[4]) * 15
         if minute < 1440 {
             samples.append(MinuteSample(minute: minute, value: Int(packet[9]) | Int(packet[10]) << 8))

@@ -18,7 +18,8 @@ concurrency:
 jobs:
   protocolo:
     runs-on: macos-26
-    timeout-minutes: 20
+    # Cada mutación vuelve a compilar y probar.
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: ios/BandBridge
@@ -37,11 +38,12 @@ jobs:
       - name: Prueba por mutación
         # Rompe el descifrado a mano: si las pruebas siguen en verde, no prueban nada.
         run: |
+          paquete=. # el que se prueba
           mutar() {
             cp "$1" original.swift
             sed -i '' "$2" "$1"
             if cmp -s "$1" original.swift; then echo "::error::La mutación no cambia nada: $2"; exit 1; fi
-            swift test > mutacion.log 2>&1 && { echo "::error::Las pruebas no detectan: $2"; exit 1; }
+            swift test --package-path "$paquete" > mutacion.log 2>&1 && { echo "::error::Las pruebas no detectan: $2"; exit 1; }
             grep -qE "with [1-9][0-9]* failure" mutacion.log || { echo "::error::La mutación no compila: $2"; exit 1; }
             mv original.swift "$1"
             touch "$1" # con la fecha antigua no se recompila y la mutación se arrastra a la siguiente
@@ -56,6 +58,53 @@ jobs:
           mutar $F/Decoders.swift 's/200 + Int(raw)/Int(raw)/'
           mutar $F/Decoders.swift 's/chunk\[1\] == type/chunk[1] != 0/'
           mutar $F/ReadingSession.swift 's/case .stress: return .stress/case .stress: return nil/'
+          # Varios días
+          mutar $F/ReadingSession.swift 's/daysAgo <= daysBack ||/daysAgo < daysBack ||/'
+          mutar $F/ReadingSession.swift 's/max(days, 1)/max(days, 0)/'
+          mutar $F/ReadingSession.swift 's/markMissed(Int(daysAgo))/_ = daysAgo/'
+          mutar $F/ReadingSession.swift 's/series.day >= snapshot/series.day != snapshot/'
+          mutar $F/ReadingSession.swift 's/>= ($0.sleep?.totalMinutes ?? 0)/>= 0/'
+          mutar $F/Decoders.swift 's/!= dayMark {/!= dayMark, false {/'
+          mutar $F/ReadingSession.swift 's/date != bcdDate(Int(daysAgo)) {/date != date {/'
+          # Fecha de la pulsera, lecturas cortadas y reconexión
+          mutar $F/ReadingSession.swift 's/guard date == bcdDate(Int(daysAgo)) else/guard date == date else/'
+          mutar $F/ReadingSession.swift 's/case .battery: return .clock(0)/case .battery: return .hrv(0)/'
+          mutar $F/ReadingSession.swift 's/return daysAgo < Self.lastDayBack ?/return daysAgo < 0 ?/'
+          mutar $F/ReadingSession.swift 's/calendar: calendar) ? closeForClock()/calendar: calendar) \&\& false ? closeForClock()/'
+          mutar $F/ReadingSession.swift 's/return go(.clock(1))/return withoutClock()/'
+          mutar $F/ReadingSession.swift 's/partial.interrupted = true/partial.interrupted = false/'
+          mutar $F/Decoders.swift 's/return packet\[2\] == 0 ? \[\] : nil/return nil/'
+          mutar $F/ReconnectPolicy.swift 's/guard !byApp else { return }/_ = byApp/'
+          mutar $F/ReconnectPolicy.swift 's/connectedFor >= Self.stableAfter {/connectedFor >= 0 {/'
+          mutar $F/ReconnectPolicy.swift 's/failures += 1/failures = 1/'
+          # Histórico
+          paquete=../TodayKit
+          H=$paquete/Sources/TodayKit/History.swift
+          mutar $H 's/return old }/return new }/'
+          mutar $H 's/!minutes.contains($0.minute)/$0.minute >= 0/'
+          mutar $H 's/night.totalMinutes >= record.sleep?.totalMinutes ?? 0/night.totalMinutes >= 0/'
+          mutar $H 's/old.matches(yesterday) { record.sleep = nil }/old.matches(yesterday) { }/'
+          mutar $H 's/yesterday.map(night.matches) != true else/yesterday?.start != -1 else/'
+          mutar $H 's/next.sleep?.matches(night) == true {/next.sleep == nil {/'
+          mutar $H 's/decodeIfPresent(\[String: BandDay\].self, forKey: .days) ?? \[:\]/decode([String: BandDay].self, forKey: .days)/'
+          mutar $F/BandSnapshot.swift 's/decodeIfPresent(\[MinuteSample\].self, forKey: .heartRate) ?? \[\]/decode([MinuteSample].self, forKey: .heartRate)/'
+          mutar $F/BandSnapshot.swift 's/decodeIfPresent(\[SleepStage\].self, forKey: .stages) ?? \[\]/decode([SleepStage].self, forKey: .stages)/'
+          mutar $H 's/hasPrefix(asidePrefix)/hasPrefix("historico")/'
+          mutar $H 's/version == Self.currentVersion/version > 0/'
+          mutar $H 's/return .unavailable }/return .ready(History()) }/'
+          mutar $H 's/if snapshot.isComplete {/if true {/'
+          P=$paquete/Sources/TodayKit/ReadPolicy.swift
+          mutar $P 's/passed(lastRead, interval) && /true || /'
+          mutar $P 's/passed(lastAttempt, retryInterval)$/true/'
+          mutar $P 's/guard !Midnight.isNear(now, calendar: calendar) else { return false }/_ = calendar/'
+          mutar $P 's/wasReading != isReading ? now/isReading \&\& !wasReading ? now/'
+          A=$paquete/Sources/TodayKit/Alerts.swift
+          mutar $A 's/signatureExpiry != expires {/true {/'
+          mutar $A 's/level >= lowest + Self.chargeRise/level >= lowest + 100/'
+          mutar $A 's/guard canNotify, !warned else/guard canNotify else/'
+          mutar $A 's/warned = true$/warned = false/'
+          mutar $A 's/if stepsDay != today {/if true {/'
+          mutar $A 's/isActive \&\& reading != nil/isActive \&\& reading?.isComplete == true/'
 
   app:
     runs-on: macos-26

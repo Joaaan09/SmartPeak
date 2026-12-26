@@ -9,6 +9,12 @@ public struct MinuteSample: Codable, Equatable {
         self.minute = minute
         self.value = value
     }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        minute = try container.decode(Int.self, forKey: .minute)
+        value = try container.decode(Int.self, forKey: .value)
+    }
 }
 
 /// Lo que se puede saltar si la pulsera no responde: la lectura sigue y se avisa.
@@ -52,6 +58,12 @@ public struct SleepStage: Codable, Equatable {
         self.phase = phase
         self.minutes = minutes
     }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        phase = try container.decode(SleepPhase.self, forKey: .phase)
+        minutes = try container.decode(Int.self, forKey: .minutes)
+    }
 }
 
 public struct SleepNight: Codable, Equatable {
@@ -69,10 +81,56 @@ public struct SleepNight: Codable, Equatable {
         self.stages = stages
     }
 
+    // Lo guardado en el histórico se lee a mano: un campo nuevo va con `decodeIfPresent`, o los archivos de antes no abren.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        day = try container.decode(Date.self, forKey: .day)
+        start = try container.decode(Int.self, forKey: .start)
+        end = try container.decode(Int.self, forKey: .end)
+        stages = try container.decodeIfPresent([SleepStage].self, forKey: .stages) ?? []
+    }
+
+    /// La misma noche, aunque esté puesta en otro día.
+    public func matches(_ other: SleepNight) -> Bool {
+        start == other.start && end == other.end && stages == other.stages
+    }
+
     public var totalMinutes: Int { start > end ? end + 1440 - start : end - start }
 
     public func minutes(in phase: SleepPhase) -> Int {
         stages.filter { $0.phase == phase }.reduce(0) { $0 + $1.minutes }
+    }
+}
+
+/// Todo lo leído de un día. Una métrica vacía es que no ha llegado nada, no que haya que borrarla.
+public struct BandDay: Codable, Equatable {
+    /// Medianoche local del día.
+    public let day: Date
+    public var hrv: [MinuteSample] = []
+    public var heartRate: [MinuteSample] = []
+    public var stress: [MinuteSample] = []
+    public var steps: [MinuteSample] = []
+    public var spo2: [MinuteSample] = []
+    /// En décimas de grado.
+    public var temperature: [MinuteSample] = []
+    /// La noche que termina este día.
+    public var sleep: SleepNight?
+
+    public init(day: Date) {
+        self.day = day
+    }
+
+    // Como en SleepNight: todo campo nuevo, con `decodeIfPresent`.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        day = try container.decode(Date.self, forKey: .day)
+        hrv = try container.decodeIfPresent([MinuteSample].self, forKey: .hrv) ?? []
+        heartRate = try container.decodeIfPresent([MinuteSample].self, forKey: .heartRate) ?? []
+        stress = try container.decodeIfPresent([MinuteSample].self, forKey: .stress) ?? []
+        steps = try container.decodeIfPresent([MinuteSample].self, forKey: .steps) ?? []
+        spo2 = try container.decodeIfPresent([MinuteSample].self, forKey: .spo2) ?? []
+        temperature = try container.decodeIfPresent([MinuteSample].self, forKey: .temperature) ?? []
+        sleep = try container.decodeIfPresent(SleepNight.self, forKey: .sleep)
     }
 }
 
@@ -92,6 +150,21 @@ public struct BandSnapshot: Codable, Equatable {
     public var temperature: DaySeries?
     /// Lo que no se ha podido leer, que no es lo mismo que no tener dato.
     public var unread: [BandMetric]?
+    /// Cada día leído, del más antiguo al más nuevo: lo que se fusiona en el histórico.
+    public var days: [BandDay]?
+    /// Días anteriores en los que ha fallado alguna métrica.
+    public var missedDays: [Date]?
+    /// La pulsera marca otra fecha que el móvil (o no se puede comprobar): no se ha leído nada fechado.
+    public var clockMismatch: Bool?
+    /// La lectura acabó en error: trae solo lo que llegó antes.
+    public var interrupted: Bool?
+
+    /// Se ha leído todo lo que se puede volver a pedir más adelante: la siguiente lectura puede empezar aquí.
+    /// El estrés no cuenta, porque la pulsera solo da el de hoy. Una lectura sin `days` es de antes del histórico.
+    public var isComplete: Bool {
+        days != nil && missedDays == nil && clockMismatch != true && interrupted != true
+            && (unread ?? []).allSatisfy { $0 == .stress }
+    }
 
     public init(readAt: Date, battery: Int? = nil, hrv: DaySeries? = nil, heartRate: DaySeries? = nil, sleep: SleepNight? = nil) {
         self.readAt = readAt

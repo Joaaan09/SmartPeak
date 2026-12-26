@@ -19,8 +19,8 @@ public enum BandRequest: Equatable {
     case activity(daysAgo: UInt8)
     /// Ayer y hoy, en una sola respuesta.
     case spo2
-    /// Los tres últimos días, en una respuesta por día.
-    case temperature
+    /// Desde hace `daysBack` días hasta hoy, en una respuesta por día. Comprobado contra la pulsera: 2 y 6.
+    case temperature(daysBack: UInt8)
 
     public var channel: BandChannel {
         switch self {
@@ -46,8 +46,8 @@ public enum BandRequest: Equatable {
             return Self.smallPacket([Command.activity, daysAgo, 0x0F, 0x00, 0x5F, 0x01])
         case .spo2:
             return Self.largePacket(Command.spo2Type, [0x01])
-        case .temperature:
-            return Self.largePacket(Command.temperatureType, [0x02])
+        case .temperature(let daysBack):
+            return Self.largePacket(Command.temperatureType, [daysBack])
         }
     }
 

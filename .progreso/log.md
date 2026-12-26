@@ -9,6 +9,32 @@ Archivos: `ios/TodayKit/`, `ios/SmartPeak/Today/`, DESIGN.md §15, `mockup-ios.h
 
 ---
 
+2026-12-26 (**App autónoma, entrega A**) — Lee los 7 días de la pulsera, guarda histórico en el móvil, lee sola (también en segundo plano) y avisa de firma, batería y pasos.
+Archivos: `ios/BandBridge/`, `ios/TodayKit/` (History, ReadPolicy, Alerts), `ios/SmartPeak/`, `ios.yml`. Verificado: 57+54 pruebas, 49 mutaciones, lecturas reales = 7 días; el revisor
+encontró un fallo grave (noche de otro día cerca de medianoche), corregido. **Sin compilar ni probar en el iPhone.** Modo: `ejecutor` (Sonnet) + `revisor` (Opus).
+
+---
+
+2026-12-26 (**Maqueta: recortes**) — A petición del usuario: fuera la comparación de métricas, la vista «Semana», las preguntas al asistente y lo «Próximamente» de Perfil
+(incluidos marcas y mapa de 90 días). «Tu cuerpo» ya apunta el peso. Verificado: recorrido sin errores de JS y capturas. Modo: Directo.
+
+---
+
+2026-12-26 (**Maqueta completa: cuatro pestañas**) — Tendencias, Entreno con entrenador por reglas, Perfil, preguntas diarias, 90 días navegables y gráficas recorribles en `mockup-ios.html` (datos inventados).
+Verificado: recorrido automático de pantallas sin errores de JS y capturas; sin probar con el dedo en un móvil. Modo: Directo + 3 `ejecutor` (Sonnet).
+
+---
+
+2026-12-26 (**Maqueta interactiva del iPhone**) — `mockup-ios.html` rehecha: un iPhone de 393×852 con dos pestañas (App navegable y Widgets, inicio y bloqueo) y selector de estados.
+Verificado con capturas en Chrome (oscuro, claro, 375px, widgets atenuados). Es la referencia para pulir antes de tocar SwiftUI. Modo: Directo.
+
+---
+
+2026-12-26 (**App 0.2.0 en el iPhone**) — Compilada en GitHub Actions (el primer intento falló por falta de Mac; relanzado) e instalada por cable con iloader.
+Verificado: workflow en verde y el usuario dice que funciona. Sin confirmar uno por uno: el arreglo del scroll bajo la barra de estado. Modo: Directo.
+
+---
+
 2026-12-25 (**SpO₂, estrés, temperatura y pasos en BandBridge**) — Formatos sacados de respuestas reales leídas desde el portátil (solo lecturas); una métrica nueva que
 no responde ya no tumba la lectura. Archivos: `ios/BandBridge/`, `BandView.swift`, `ios.yml` (5 mutaciones más y `touch` al restaurar).
 Verificado: 30 pruebas y 9 mutaciones (Docker `swift:6.0`), y las respuestas reales pasadas por el código cuadran con KSIX Ring. **App sin compilar.** Modo: Directo.

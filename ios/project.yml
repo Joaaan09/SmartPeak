@@ -27,6 +27,8 @@ targets:
         CFBundleShortVersionString: "0.2.0"
         CFBundleVersion: "2"
         LSRequiresIPhoneOS: true
+        # Para leer la pulsera con la app en segundo plano.
+        UIBackgroundModes: [bluetooth-central]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
